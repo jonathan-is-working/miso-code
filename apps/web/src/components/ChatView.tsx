@@ -228,6 +228,7 @@ import { type LegendListRef } from "@legendapp/list/react";
 import { useThreadChatGitStatus, useWorkspaceVisit } from "../hooks/useWorkspaceRevision";
 import { DEFAULT_INTERACTION_MODE, type ChatMessage } from "../types";
 import { isCommandPaletteOpen } from "../commandPaletteBus";
+import { useCompactWebUi } from "../hooks/useCompactWebUi";
 import { useTheme } from "../hooks/useTheme";
 import { copyActiveReference } from "../lib/copyThreadReference";
 import { subscribeSnapShotComposerFocus } from "../lib/desktopSnapShot";
@@ -623,6 +624,7 @@ const selectShellWorktreePath = (shell: EnvironmentThreadShell | null) =>
 
 export default function ChatView(props: ChatViewProps) {
   const gt = useGT();
+  const compactWebUi = useCompactWebUi();
   const messages = useMessages();
   const {
     environmentId,
@@ -2008,14 +2010,16 @@ export default function ChatView(props: ChatViewProps) {
   const [dockedDraftHeroThreadKey, setDockedDraftHeroThreadKey] = useState<string | null>(null);
   const draftHeroDockRequested =
     activeThreadKey !== null && dockedDraftHeroThreadKey === activeThreadKey;
-  const isDraftHeroState = resolveDraftHeroState({
-    isLocalDraftThread,
-    hasTimelineEntries: draftTimelineEntries.length > 0,
-    isWorking,
-    draftHeroDockRequested,
-    backgroundSubmissionPending,
-    hasWorktreeSetupCard: worktreeSetup !== null,
-  });
+  const isDraftHeroState =
+    !compactWebUi &&
+    resolveDraftHeroState({
+      isLocalDraftThread,
+      hasTimelineEntries: draftTimelineEntries.length > 0,
+      isWorking,
+      draftHeroDockRequested,
+      backgroundSubmissionPending,
+      hasWorktreeSetupCard: worktreeSetup !== null,
+    });
   const {
     transitionGroupRef: draftHeroTransitionGroupRef,
     composerAnchorRef: draftHeroComposerAnchorRef,
@@ -2364,22 +2368,22 @@ export default function ChatView(props: ChatViewProps) {
       ? activePreviewMiniPlayer
       : null;
   const canvasPreview = useThreadPreviewCanvasSource(activeThreadRef, shownPreviewMiniPlayer);
-  const detailsCardThread = embedded ? null : activeThreadRef;
+  const detailsCardThread = embedded || compactWebUi ? null : activeThreadRef;
   const threadPanelInlineOpen = useRightPanelStore((state) =>
     selectThreadPanelOpen(state.threadPanelVisibilityByThreadKey, detailsCardThread, "inline"),
   );
   // Selects only the mode, so canvas resizes rerender the chat view only when the
   // card switches presentation.
-  const threadPanelPresentation = useStore(
-    chatCanvasStore,
-    (state) =>
-      resolveChatCanvasModel({
-        measurements: selectCanvasMeasurements(state, rightPanelOpen),
-        detailsCardMeasurement: state.detailsCardMeasurement,
-        threadRef: detailsCardThread,
-        preview: canvasPreview,
-        detailsCardInlineOpen: threadPanelInlineOpen,
-      }).detailsCardMode,
+  const threadPanelPresentation = useStore(chatCanvasStore, (state) =>
+    compactWebUi
+      ? "popover"
+      : resolveChatCanvasModel({
+          measurements: selectCanvasMeasurements(state, rightPanelOpen),
+          detailsCardMeasurement: state.detailsCardMeasurement,
+          threadRef: detailsCardThread,
+          preview: canvasPreview,
+          detailsCardInlineOpen: threadPanelInlineOpen,
+        }).detailsCardMode,
   );
   const threadPanelOpen = useRightPanelStore((state) =>
     selectThreadPanelOpen(
@@ -4168,7 +4172,7 @@ export default function ChatView(props: ChatViewProps) {
   const panelToggleControls = (
     <PanelLayoutControls
       {...panelToggleControlProps}
-      showThreadPanelControl={!inlineRightPanelOwnsTitleBar}
+      showThreadPanelControl={!compactWebUi && !inlineRightPanelOwnsTitleBar}
     />
   );
   const threadPanelHeaderControl = <ThreadPanelHeaderControl {...panelToggleControlProps} />;
@@ -4248,31 +4252,50 @@ export default function ChatView(props: ChatViewProps) {
               />
             ) : null}
             {!rightPanelControlsAtRoot && !rightPanelControlsInPanel ? panelLayoutControls : null}
-            {inlineRightPanelOwnsTitleBar ? threadPanelHeaderControl : null}
-            <ChatHeader
-              activeThreadEnvironmentId={activeThread.environmentId}
-              activeThreadId={activeThread.id}
-              isServerThread={isServerThread}
-              activeThreadTitle={activeThread.title}
-              activeThreadLinkOrigin={
-                activeThreadShell?.linkOrigin == null
-                  ? null
-                  : (originEnvironmentLabel ?? activeThreadShell.linkOrigin.label)
-              }
-              activeProject={activeProject ?? null}
-              originTitle={originLink?.title ?? null}
-              originDescription={originLink?.description ?? null}
-              onOpenOrigin={openOriginStable}
-              originThreadEnvironmentId={originRef?.environmentId}
-              originThreadId={originRef?.threadId}
-              rightPanelOpen={inlineRightPanelOwnsTitleBar}
-              // A pop-out is pinned to its thread, so its project is a label there.
-              {...(poppedOut ? {} : { onNewThreadInProject: handleNewThreadInActiveProjectStable })}
-              {...(activeDraftLogicalProjectKey
-                ? { onOpenProjectSettings: handleOpenDraftProjectSettingsStable }
-                : {})}
-              {...(threadFindEnabled ? { onFindInThread: openThreadFindStable } : {})}
-            />
+            {!compactWebUi && inlineRightPanelOwnsTitleBar ? threadPanelHeaderControl : null}
+            {compactWebUi ? (
+              <div
+                className="flex min-w-0 flex-1 items-center gap-2 text-sm"
+                data-compact-chat-header
+              >
+                <span className="truncate font-medium" dir="auto">
+                  {activeProject?.title ?? activeThread.title}
+                </span>
+                {activeThreadBranch ? (
+                  <span className="truncate text-muted-foreground" dir="auto">
+                    <span aria-hidden> / </span>
+                    {activeThreadBranch}
+                  </span>
+                ) : null}
+              </div>
+            ) : (
+              <ChatHeader
+                activeThreadEnvironmentId={activeThread.environmentId}
+                activeThreadId={activeThread.id}
+                isServerThread={isServerThread}
+                activeThreadTitle={activeThread.title}
+                activeThreadLinkOrigin={
+                  activeThreadShell?.linkOrigin == null
+                    ? null
+                    : (originEnvironmentLabel ?? activeThreadShell.linkOrigin.label)
+                }
+                activeProject={activeProject ?? null}
+                originTitle={originLink?.title ?? null}
+                originDescription={originLink?.description ?? null}
+                onOpenOrigin={openOriginStable}
+                originThreadEnvironmentId={originRef?.environmentId}
+                originThreadId={originRef?.threadId}
+                rightPanelOpen={inlineRightPanelOwnsTitleBar}
+                // A pop-out is pinned to its thread, so its project is a label there.
+                {...(poppedOut
+                  ? {}
+                  : { onNewThreadInProject: handleNewThreadInActiveProjectStable })}
+                {...(activeDraftLogicalProjectKey
+                  ? { onOpenProjectSettings: handleOpenDraftProjectSettingsStable }
+                  : {})}
+                {...(threadFindEnabled ? { onFindInThread: openThreadFindStable } : {})}
+              />
+            )}
           </header>
         )}
 

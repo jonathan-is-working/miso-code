@@ -1,4 +1,11 @@
 {
+  "97d5129dc2c6f78d": "Rechercher une conversation…",
+  "77323e35c7034609": "Basculer entre les interfaces web",
+  "5c4c7a989731805d": "Vue compacte",
+  "3e9d39e14b058ef8": "Vue classique",
+  "36de1c1aea3880f4": "Aucune discussion pour ce provider",
+  "58a56cb3f0905132": "Voir plus",
+  "33db19fe7ee7f985": ["Filtrer par provider : ", ["provider"]],
   "aba00bc39c08e837": ["Déjà ajouté sur ", ["environments"]],
   "6b938dd7b55e7e27": ["Non disponible sur ", ["environments"]],
   "a412efdadf33bfca": "Ce modèle accepte les fichiers audio. Vous pouvez activer l’audio brut dans les paramètres vocaux.",

@@ -1,4 +1,11 @@
 {
+  "97d5129dc2c6f78d": "Search threads…",
+  "77323e35c7034609": "Toggle compact web interface",
+  "5c4c7a989731805d": "Compact view",
+  "3e9d39e14b058ef8": "Classic view",
+  "36de1c1aea3880f4": "No threads for this provider",
+  "58a56cb3f0905132": "Show more",
+  "33db19fe7ee7f985": ["Filter by provider: ", ["provider"]],
   "aba00bc39c08e837": ["Já adicionado em ", ["environments"]],
   "6b938dd7b55e7e27": ["Não disponível em ", ["environments"]],
   "a412efdadf33bfca": "Este modelo aceita áudio. Você pode ativar o áudio original nas configurações de voz.",

@@ -159,6 +159,7 @@ export interface GitActionsBranchFollower {
 
 interface GitActionsViewProps {
   compact?: boolean;
+  inlineChangesOnly?: boolean;
   showActions?: boolean;
   showChanges?: boolean;
   onOpenChanges?: () => void;
@@ -1028,6 +1029,7 @@ function CheckoutGitActionsControl({
   quietUntilWork = false,
   changesBaseRef = null,
   compact = false,
+  inlineChangesOnly = false,
   showActions = true,
   showChanges = true,
   onOpenChanges,
@@ -1682,6 +1684,44 @@ function CheckoutGitActionsControl({
   );
 
   if (!gitCwd) return null;
+
+  if (inlineChangesOnly) {
+    if (
+      !isRepo ||
+      !resolvedChangesTotals ||
+      (changesTotals.insertions === 0 && changesTotals.deletions === 0)
+    ) {
+      return null;
+    }
+    return (
+      <Popover>
+        <PopoverTrigger
+          render={<Button type="button" variant="ghost" size="xs" aria-label={gt`Changes`} />}
+        >
+          <span className="inline-flex items-center gap-1.5 font-mono text-xs tabular-nums">
+            <span className="text-diff-addition">+{formatDiffTotal(changesTotals.insertions)}</span>
+            <span className="text-diff-deletion">-{formatDiffTotal(changesTotals.deletions)}</span>
+          </span>
+        </PopoverTrigger>
+        <PopoverPopup align="start" sideOffset={6} className="w-auto">
+          <div className="flex flex-col gap-2">
+            {changesBreakdown ? (
+              <ChangeBreakdownGrid
+                breakdown={changesBreakdown}
+                total={{ additions: changesTotals.insertions, deletions: changesTotals.deletions }}
+                formatCount={formatDiffCount}
+              />
+            ) : null}
+            {onOpenChanges ? (
+              <Button type="button" variant="outline" size="xs" onClick={onOpenChanges}>
+                <T>Open diff</T>
+              </Button>
+            ) : null}
+          </div>
+        </PopoverPopup>
+      </Popover>
+    );
+  }
 
   return (
     <>

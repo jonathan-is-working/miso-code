@@ -1,4 +1,6 @@
 import { useAtomValue } from "@effect/atom-react";
+import { XIcon } from "lucide-react";
+import { useCompactWebUi } from "../hooks/useCompactWebUi";
 import { mSource, msg, T, useGT, useMessages } from "gt-react";
 import { contextMenuSourceOf } from "../contextMenuSource";
 import {
@@ -1755,6 +1757,7 @@ export function RightPanelTabs({ ref, ...props }: RightPanelTabsProps) {
           props.mode === "inline" && props.maximized && COLLAPSED_SIDEBAR_TITLEBAR_INSET_CLASS,
         )}
         data-right-panel-tabbar
+        data-active-surface-kind={focusedSurface?.kind ?? "empty"}
       >
         <div ref={attachTabStrip} className="flex h-full min-w-0 flex-1 items-center gap-1">
           <ScrollArea
@@ -1922,7 +1925,7 @@ export function RightPanelTabs({ ref, ...props }: RightPanelTabsProps) {
               ) : null}
             </div>
           </ScrollArea>
-          {tabScrollState.hasOverflow ? (
+          {!useCompactWebUi() && tabScrollState.hasOverflow ? (
             <div
               className="flex shrink-0 items-center gap-0.5 [-webkit-app-region:no-drag]"
               role="group"
@@ -1972,6 +1975,17 @@ export function RightPanelTabs({ ref, ...props }: RightPanelTabsProps) {
           ) : null}
         </div>
         {props.layoutControls}
+        {useCompactWebUi() && focusedSurface && focusedSurface.kind !== "files" ? (
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-xs"
+            aria-label={gt`Close floating window`}
+            onClick={() => props.onCloseSurface(focusedSurface)}
+          >
+            <XIcon className="size-4" />
+          </Button>
+        ) : null}
         {ownsDesktopTitleBar && !props.layoutControls ? (
           <span aria-hidden className="hidden w-24 shrink-0 wco:block" />
         ) : null}

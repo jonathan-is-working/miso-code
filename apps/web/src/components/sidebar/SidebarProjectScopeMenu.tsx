@@ -38,6 +38,7 @@ import {
 } from "../ui/combobox";
 import { TooltipScrollDismissArea } from "../ui/tooltip";
 import { SidebarHeaderIconButton } from "./SidebarThreadHeader";
+import { CompactRecentFilterLabel } from "./CompactRecentThreads";
 
 const ALL_PROJECTS_SCOPE_VALUE = "all";
 
@@ -66,6 +67,7 @@ function ProjectScopeRowIcon(props: {
 
 export interface SidebarProjectScopeMenuProps {
   readonly triggerRef: RefObject<HTMLButtonElement | null>;
+  readonly compact?: boolean;
   readonly environments: readonly { environmentId: EnvironmentId; label: string }[];
   readonly excludedEnvironmentIds: ReadonlySet<EnvironmentId>;
   readonly onChangeEnvironmentFilter: (next: ReadonlySet<EnvironmentId>) => void;
@@ -88,6 +90,7 @@ export interface SidebarProjectScopeMenuProps {
  */
 export function SidebarProjectScopeMenu({
   triggerRef,
+  compact,
   environments,
   excludedEnvironmentIds,
   onChangeEnvironmentFilter,
@@ -127,6 +130,10 @@ export function SidebarProjectScopeMenu({
     scopedProjectGroups.length > 0
       ? gt`Projects: ${{ projects: scopedProjectGroups.map((project) => project.displayName).join(", ") }}`
       : gt`Projects`;
+  const projectFilterLabel =
+    scopedProjectGroups.length > 0
+      ? scopedProjectGroups.map((project) => project.displayName).join(", ")
+      : gt`All projects`;
   const [menuState, dispatchMenu] = useReducer(reduceSidebarProjectScopeMenuState, {
     open: false,
     query: "",
@@ -272,16 +279,31 @@ export function SidebarProjectScopeMenu({
       <ComboboxTrigger
         ref={triggerRef}
         render={
-          <SidebarHeaderIconButton
-            label={
-              filtered
-                ? gt`${{ projects: projectLabel }} · ${{ environments: environmentLabel }}`
-                : projectLabel
-            }
-          />
+          compact ? (
+            <Button
+              className="relative min-w-0"
+              size="sm"
+              variant="outline"
+              aria-label={
+                filtered
+                  ? gt`${{ projects: projectLabel }} · ${{ environments: environmentLabel }}`
+                  : projectLabel
+              }
+            />
+          ) : (
+            <SidebarHeaderIconButton
+              label={
+                filtered
+                  ? gt`${{ projects: projectLabel }} · ${{ environments: environmentLabel }}`
+                  : projectLabel
+              }
+            />
+          )
         }
       >
-        {scopedProjectGroups.length > 1 ? (
+        {compact ? (
+          <CompactRecentFilterLabel label={projectFilterLabel} />
+        ) : scopedProjectGroups.length > 1 ? (
           <span className="flex shrink-0">
             {scopedProjectGroups.slice(0, 2).map((project, index) => (
               <span

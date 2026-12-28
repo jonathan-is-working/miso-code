@@ -8,6 +8,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { useCompactWebUi } from "~/hooks/useCompactWebUi";
 import {
   type PreviewPanelInlineSize,
   usePreviewPanelInlineSize,
@@ -81,6 +82,7 @@ function holdsPanelFocus(host: HTMLElement, pressedToggle: HTMLElement | null) {
 function PreviewPanelShellFrame(
   props: PreviewPanelShellProps & { inlineSize: PreviewPanelInlineSize },
 ) {
+  const compact = useCompactWebUi();
   const gt = useGT();
   const panelArea = workspaceAreaProps("panel", 4, props.workspaceLabel ?? gt`Workspace panel`);
   const isInline = props.mode === "inline";
@@ -193,7 +195,9 @@ function PreviewPanelShellFrame(
           ? maximized
             ? // Maximizing meets the sidebar border or window edge; omit the duplicate border.
               "flex-1"
-            : "shrink-0 border-l border-border"
+            : compact
+              ? "shrink-0 border-r border-border"
+              : "shrink-0 border-l border-border"
           : "w-full",
         collapsible &&
           "[[data-panel-animations=true]_&]:transition-[width] [[data-panel-animations=true]_&]:duration-(--panel-animation-duration) [[data-panel-animations=true]_&]:ease-out",
@@ -216,7 +220,12 @@ function PreviewPanelShellFrame(
       data-preview-panel-mode={props.mode}
       data-preview-panel-maximized={maximized ? "true" : "false"}
     >
-      {isInline && !maximized ? <RightPanelResizeHandle handlers={handlers} /> : null}
+      {isInline && !maximized ? (
+        <RightPanelResizeHandle
+          handlers={handlers}
+          {...(compact ? { className: "left-auto right-0" } : {})}
+        />
+      ) : null}
       {/* Content stays pinned to the right edge, so closing uncovers the chat
           instead of sliding the tab bar under the title bar controls. The width
           is passed through explicitly because the property does not inherit. */}

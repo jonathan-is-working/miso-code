@@ -8,6 +8,9 @@ import {
   type CSSProperties,
   type ReactNode,
 } from "react";
+import { APP_DISPLAY_NAME } from "../branding";
+import { useCompactWebUi } from "../hooks/useCompactWebUi";
+import { MisoPlantMark } from "./sidebar/SidebarThreadHeader";
 import { useLocation, useMatches, useRouter, type AnyRouter } from "@tanstack/react-router";
 
 import { moveWorkspaceFocus, workspaceAreaProps } from "../lib/workspaceFocus";
@@ -394,36 +397,60 @@ function SidebarControl({ showSidebar }: { readonly showSidebar: boolean }) {
       node === null ? undefined : registerAppShellCommands(router, node),
   );
 
-  return (
-    <div
-      ref={appShellCommandsRef}
-      className={cn(
-        "pointer-events-none fixed left-[var(--workspace-controls-left)] top-[var(--workspace-controls-top)] z-50 flex h-[var(--workspace-topbar-height)] items-center",
-        (mobileSidebarSheetMounted || wrappedOpen) && "hidden",
-      )}
-      data-sidebar-control=""
-    >
-      {showSidebar ? (
-        <SharedTooltipTrigger
-          render={
-            <SidebarTrigger
-              variant={isSidebarVisible && stageBackdropVariant ? "media-navigation" : "ghost"}
-              className={cn(
-                "pointer-events-auto",
-                isSidebarVisible && stageBackdropVariant && "relative top-auto translate-y-0",
-              )}
-              aria-label={gt`Toggle main sidebar`}
-            />
-          }
-          label={
-            shortcutLabel
-              ? gt`Toggle main sidebar (${{ shortcut: shortcutLabel }})`
-              : gt`Toggle main sidebar`
-          }
-          side="bottom"
+  const compact = useCompactWebUi();
+  const trigger = showSidebar ? (
+    <SharedTooltipTrigger
+      render={
+        <SidebarTrigger
+          variant={isSidebarVisible && stageBackdropVariant ? "media-navigation" : "ghost"}
+          className={cn(
+            "pointer-events-auto",
+            isSidebarVisible && stageBackdropVariant && "relative top-auto translate-y-0",
+          )}
+          aria-label={gt`Toggle main sidebar`}
         />
+      }
+      label={
+        shortcutLabel
+          ? gt`Toggle main sidebar (${{ shortcut: shortcutLabel }})`
+          : gt`Toggle main sidebar`
+      }
+      side="bottom"
+    />
+  ) : null;
+
+  return (
+    <>
+      <div
+        ref={appShellCommandsRef}
+        className={cn(
+          "pointer-events-none fixed left-[var(--workspace-controls-left)] top-[var(--workspace-controls-top)] z-50 flex h-[var(--workspace-topbar-height)] items-center",
+          (mobileSidebarSheetMounted || wrappedOpen) && "hidden",
+        )}
+        data-sidebar-control=""
+      >
+        {!compact ? trigger : null}
+        {compact ? (
+          <div className="flex items-center gap-2 text-sidebar-foreground">
+            <MisoPlantMark className="size-5 shrink-0" />
+            <span className="font-mono text-base font-extrabold leading-none tracking-tight">
+              {APP_DISPLAY_NAME}
+            </span>
+          </div>
+        ) : null}
+      </div>
+      {compact && trigger ? (
+        <div
+          className={cn(
+            "pointer-events-none fixed right-[var(--workspace-controls-right)] top-[var(--workspace-controls-top)] z-50 flex h-[var(--workspace-topbar-height)] items-center",
+            (mobileSidebarSheetMounted || wrappedOpen) && "hidden",
+          )}
+          data-sidebar-control-right=""
+        >
+          {trigger}
+        </div>
       ) : null}
-    </div>
+    </>
   );
 }
 
@@ -435,6 +462,7 @@ export function AppSidebarLayout({
   showSidebar?: boolean;
 }) {
   const gt = useGT();
+  const compact = useCompactWebUi();
   const [sidebarRouteReveal] = useState<SidebarRouteReveal>(() => ({
     observedKey: null,
     pendingKey: null,
@@ -496,7 +524,7 @@ export function AppSidebarLayout({
           <>
             <SidebarBrandWidthProbe isElectron={isElectron} onWidthChange={setBrandWidth} />
             <Sidebar
-              side="left"
+              side={compact ? "right" : "left"}
               collapsible="offcanvas"
               data-app-sidebar=""
               {...sidebarArea}

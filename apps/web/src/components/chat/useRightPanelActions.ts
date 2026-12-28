@@ -272,6 +272,16 @@ export function useRightPanelActions(input: RightPanelActionsInput) {
   const activateRightPanelSurfaceStable = useStableCallback(activateRightPanelSurface);
   const toggleRightPanel = () => {
     if (!activeThreadRef) return;
+    if (document.documentElement.hasAttribute("data-compact-web-ui")) {
+      const store = useRightPanelStore.getState();
+      const active = selectSelectedRightPanelSurface(store.byThreadKey, activeThreadRef);
+      if (rightPanelOpen && active?.kind === "files") {
+        closePreviewPanel();
+        return;
+      }
+      store.open(activeThreadRef, "files");
+      return;
+    }
     if (rightPanelOpen) {
       closePreviewPanel();
       return;

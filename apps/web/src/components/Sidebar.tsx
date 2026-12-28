@@ -144,6 +144,7 @@ import {
   useThreadActions,
 } from "../hooks/useThreadActions";
 import { useHandleNewThread } from "../hooks/useHandleNewThread";
+import { useCompactWebUi } from "../hooks/useCompactWebUi";
 import { useProjectPin } from "../hooks/useProjectGroupUpdate";
 import { useSidebarProjectGroups } from "../hooks/useSidebarProjectGroups";
 import { isCommandPaletteOpen, openCommandPalette } from "../commandPaletteBus";
@@ -279,6 +280,13 @@ import { restoreFocusOnThreadReenter } from "../lib/terminalFocus";
 import { SidebarThreadHeader } from "./sidebar/SidebarThreadHeader";
 import { SidebarProjectScopeMenu } from "./sidebar/SidebarProjectScopeMenu";
 import {
+  COMPACT_RECENT_ROW_LAYOUT,
+  CompactRecentProviderMenu,
+  compactRecentProvider,
+  compactRecentProviderOptions,
+  sortCompactRecentThreads,
+} from "./sidebar/CompactRecentThreads";
+import {
   composerDraftHasUserContent,
   DraftId,
   useComposerDraftStore,
@@ -321,6 +329,7 @@ declare module "@tanstack/react-router" {
 }
 
 let nextFileDropNavigationId = 0;
+const RECENT_THREAD_PAGE_SIZE = 30;
 
 function sameSidebarProviderEntries(
   left: ReadonlyMap<string, SidebarProviderEntry>,
@@ -1014,6 +1023,9 @@ function readRouteThreadKey(router: AnyRouter): string | null {
 export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReveal }) {
   const gt = useGT();
   const messages = useMessages();
+  const compact = useCompactWebUi();
+  const [recentProvider, setRecentProvider] = useState<string | null>(null);
+  const [recentThreadLimit, setRecentThreadLimit] = useState(RECENT_THREAD_PAGE_SIZE);
   const excludedIds = useUiStateStore((store) => store.sidebarExcludedEnvironmentIds);
   const excludedEnvironmentIds = new Set(excludedIds);
   const {
@@ -1218,6 +1230,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   // The viewport outlives the scope and does not anchor, so a new list starts at the top.
   const setProjectScopeKeys = useStableCallback((keys: readonly string[]) => {
     clearSelection();
+    setRecentThreadLimit(RECENT_THREAD_PAGE_SIZE);
     setPersistedProjectScopeKeys(keys);
     scrollSidebarToTop(sidebarContentRef.current);
   });
@@ -1320,6 +1333,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     });
     clearSelection();
     clearSearchHighlight();
+    setRecentThreadLimit(RECENT_THREAD_PAGE_SIZE);
     scrollSidebarToTop(sidebarContentRef.current);
     useUiStateStore.setState({
       sidebarExcludedEnvironmentIds: [...next],
@@ -1506,7 +1520,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     visibleSnoozedThreads,
     visibleWorkingThreads,
     orderedThreadKeys: allOrderedThreadKeys,
-    threadByKey,
+    threadByKey: shelfThreadByKey,
     settledThreadKeys,
     snoozedThreadKeys,
     sectionByThreadKey,
@@ -1533,20 +1547,46 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   });
 
   const setThreadGroups = useSetThreadGroups();
-  const { outlines, groupOutlines, groupOutlinesByGroup, toggleGroup, orderedThreadKeys } =
-    useSidebarOutlines({
-      sections: [
-        ["pinned", pinnedThreads],
-        ["active", projectFolders === null ? activeThreads : []],
-        ["working", workingShelfExpanded ? visibleWorkingThreads : []],
-        ["snoozed", snoozedShelfExpanded ? visibleSnoozedThreads : []],
-        ["settled", settledShelfExpanded ? renderedSettledThreads : []],
-      ],
-      routeKey: routeRowThreadKey,
-      threadKeys: allOrderedThreadKeys,
-      settledThreads,
-      loadedThreads: threads,
-    });
+  const {
+    outlines,
+    groupOutlines,
+    groupOutlinesByGroup,
+    toggleGroup,
+    orderedThreadKeys: shelfThreadKeys,
+  } = useSidebarOutlines({
+    sections: [
+      ["pinned", pinnedThreads],
+      ["active", projectFolders === null ? activeThreads : []],
+      ["working", workingShelfExpanded ? visibleWorkingThreads : []],
+      ["snoozed", snoozedShelfExpanded ? visibleSnoozedThreads : []],
+      ["settled", settledShelfExpanded ? renderedSettledThreads : []],
+    ],
+    routeKey: routeRowThreadKey,
+    threadKeys: allOrderedThreadKeys,
+    settledThreads,
+    loadedThreads: threads,
+  });
+  const recentProviders = compact
+    ? compactRecentProviderOptions(threads, providerEntriesByEnvironment)
+    : null;
+  const selectedRecentProvider =
+    recentProvider !== null && recentProviders?.has(recentProvider) ? recentProvider : null;
+  const matchesRecentProvider = (thread: EnvironmentThreadShell) =>
+    selectedRecentProvider === null ||
+    compactRecentProvider(thread, providerEntriesByEnvironment).key === selectedRecentProvider;
+  const recentThreads = compact
+    ? sortCompactRecentThreads(visibleThreads.filter(matchesRecentProvider))
+    : [];
+  const activeRecentIndex = recentThreads.findIndex(
+    (thread) => threadShellKey(thread) === routeRowThreadKey,
+  );
+  const shownRecentThreads = recentThreads.slice(0, recentThreadLimit);
+  if (activeRecentIndex >= recentThreadLimit)
+    shownRecentThreads.push(recentThreads[activeRecentIndex]!);
+  const orderedThreadKeys = compact ? shownRecentThreads.map(threadShellKey) : shelfThreadKeys;
+  const threadByKey = compact
+    ? new Map(shownRecentThreads.map((thread) => [threadShellKey(thread), thread] as const))
+    : shelfThreadByKey;
   const pinnedByGroup = pinnedThreadsByGroup(threads);
   const groupPinTargets = (outline: Parameters<typeof SidebarThreadGroup>[0]["outline"]) =>
     threadGroupPinTargets(
@@ -1557,9 +1597,13 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   // Ranked across environments as the palette ranks them, so one
   // environment's list does not sit above another's better matches; rows
   // lock in place once multi-environment responses settle or the user navigates.
-  const searchCandidates = isSearchingThreads
+  const unfilteredSearchCandidates = isSearchingThreads
     ? filterSearchableThreads(searchableThreads)
     : searchableThreads;
+  const searchCandidates =
+    selectedRecentProvider === null
+      ? unfilteredSearchCandidates
+      : unfilteredSearchCandidates.filter(matchesRecentProvider);
   const searchProjectTitleOf = (thread: EnvironmentThreadShell) => {
     const key = `${thread.environmentId}:${thread.projectId}` as const;
     const project = projectByKey.get(key);
@@ -2500,6 +2544,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   const hasProjectFolders = projectFolders !== null && projectFolders.length > 0;
   // Subscribe to draft content only when an otherwise empty sidebar could toggle its empty state.
   const canShowEmptyState =
+    (!compact || projects.length === 0) &&
     showThreadList &&
     draftIds.length === 0 &&
     !hasProjectFolders &&
@@ -2520,6 +2565,12 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
       ),
   );
   const sidebarListItemsFresh = ((): readonly SidebarListItem[] => {
+    if (compact) {
+      return shownRecentThreads.map((thread) => {
+        const key = threadShellKey(thread);
+        return { kind: "thread", key, section: sectionByThreadKey.get(key) ?? "active" };
+      });
+    }
     const rowsOf = (
       list: readonly EnvironmentThreadShell[],
       section: SidebarSection,
@@ -3786,7 +3837,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   const newThreadInProjectShortcutLabel = shortcutLabelForCommand(keybindings, "chat.newLocal");
   return (
     <SidebarFolderDrop>
-      <SidebarChromeHeader isElectron={isElectron} />
+      {!compact || isMobile ? <SidebarChromeHeader isElectron={isElectron} /> : null}
       <SidebarContent
         ref={sidebarContentRef}
         className={cn(
@@ -3801,7 +3852,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
         )}
         fixedHeader={
           <SidebarGroup
-            className="z-[1]"
+            className={cn("z-[1]", compact && "[--sidebar-content-inset:--spacing(3.5)]")}
             onBlur={(event) => {
               const next = event.relatedTarget;
               if (
@@ -3816,9 +3867,25 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
           >
             <SidebarThreadHeader
               hasProjects={projects.length > 0 || excludedIds.length > 0}
+              compactProviderFilter={
+                recentProviders !== null ? (
+                  <CompactRecentProviderMenu
+                    providers={recentProviders}
+                    value={selectedRecentProvider}
+                    onChange={(value) => {
+                      setRecentProvider(value);
+                      setRecentThreadLimit(RECENT_THREAD_PAGE_SIZE);
+                      clearSelection();
+                      clearSearchHighlight();
+                      scrollSidebarToTop(sidebarContentRef.current);
+                    }}
+                  />
+                ) : undefined
+              }
               projectScope={
                 <SidebarProjectScopeMenu
                   triggerRef={projectScopeTriggerRef}
+                  compact={compact}
                   environments={environments}
                   excludedEnvironmentIds={excludedEnvironmentIds}
                   onChangeEnvironmentFilter={changeEnvironmentFilter}
@@ -3850,7 +3917,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
               searchHighlight={searchHighlight}
               onClearSearch={clearThreadSearch}
             />
-            {scopedProjectGroups.length > 0 && !showEmptyState ? (
+            {!compact && scopedProjectGroups.length > 0 && !showEmptyState ? (
               <div className="mt-1 flex px-2">
                 <SharedTooltipTrigger
                   label={<T>Show all projects</T>}
@@ -3881,7 +3948,10 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
           </SidebarGroup>
         }
       >
-        <SidebarGroup className="flex-1" role="presentation">
+        <SidebarGroup
+          className={cn("flex-1", compact && "[--sidebar-content-inset:--spacing(3.5)]")}
+          role="presentation"
+        >
           {showRecentSearches ? (
             <>
               <SidebarRecentSearches
@@ -4072,22 +4142,25 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                       );
                       const isCard =
                         section === "active" || section === "pinned" || section === "working";
-                      const outline = outlines.get(threadKey);
-                      const rowVariant = outline
-                        ? "outline"
-                        : folderRow
-                          ? folderRowsMultiline
-                            ? "folder-multiline"
-                            : "folder"
-                          : isCard
-                            ? "card"
-                            : "slim";
+                      const outline = compact ? undefined : outlines.get(threadKey);
+                      const rowVariant = compact
+                        ? "recent"
+                        : outline
+                          ? "outline"
+                          : folderRow
+                            ? folderRowsMultiline
+                              ? "folder-multiline"
+                              : "folder"
+                            : isCard
+                              ? "card"
+                              : "slim";
                       return (
                         <MemoSortableThreadRow
                           key={threadKey}
                           sortableId={threadKey}
                           contextDrag={isContextDrag}
                           sortableDisabled={
+                            compact ||
                             renamingThreadKey === threadKey ||
                             !draggableThreadKeys.has(threadKey) ||
                             optimisticDrop !== null
@@ -4108,14 +4181,18 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                           groupTint={
                             groupTintEnabled ? groupIconColor(outline?.group.icon) : undefined
                           }
-                          layout={rowLayout}
+                          layout={compact ? COMPACT_RECENT_ROW_LAYOUT : rowLayout}
                           section={section}
                           navigationParent={
-                            outline?.id ??
-                            folderRow ??
-                            (section === "working" || section === "snoozed" || section === "settled"
-                              ? `shelf:${section}`
-                              : undefined)
+                            compact
+                              ? undefined
+                              : (outline?.id ??
+                                folderRow ??
+                                (section === "working" ||
+                                section === "snoozed" ||
+                                section === "settled"
+                                  ? `shelf:${section}`
+                                  : undefined))
                           }
                           variantAction={
                             section === "snoozed"
@@ -4208,6 +4285,49 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                         onFileDropDraft={handleFileDrop}
                       />,
                     ];
+                    if (compact) {
+                      for (const thread of shownRecentThreads) {
+                        items.push(
+                          renderThreadRow(
+                            thread,
+                            sectionByThreadKey.get(threadShellKey(thread)) ?? "active",
+                          ),
+                        );
+                      }
+                      if (shownRecentThreads.length === 0 && !showEmptyState) {
+                        items.push(
+                          <li
+                            key="recent-empty"
+                            role="presentation"
+                            className="px-2.5 py-5 text-center text-xs text-sidebar-muted-foreground"
+                          >
+                            {selectedRecentProvider !== null
+                              ? gt`No threads for this provider`
+                              : gt`No threads yet`}
+                          </li>,
+                        );
+                      }
+                      if (
+                        recentThreads.length > recentThreadLimit &&
+                        shownRecentThreads.length < recentThreads.length
+                      ) {
+                        items.push(
+                          <li key="more-recent" role="presentation">
+                            <Button
+                              size="xs"
+                              variant="ghost-muted"
+                              onClick={() =>
+                                setRecentThreadLimit((limit) => limit + RECENT_THREAD_PAGE_SIZE)
+                              }
+                            >
+                              <ChevronDownIcon aria-hidden />
+                              <T>Show more</T>
+                            </Button>
+                          </li>,
+                        );
+                      }
+                      return items;
+                    }
                     for (const item of sidebarListItems) {
                       if (item.kind === "group") {
                         const outline = groupOutlines.get(item.key);
@@ -4468,7 +4588,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                     }
                     return items;
                   })()}
-                  {settledShelfExpanded && hiddenSettledCount > 0 ? (
+                  {!compact && settledShelfExpanded && hiddenSettledCount > 0 ? (
                     <li className="list-none">
                       <button
                         type="button"

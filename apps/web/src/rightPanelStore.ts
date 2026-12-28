@@ -20,6 +20,12 @@ import {
 import type { ThreadPanelPresentation } from "./rightPanelLayout";
 import type { ChatFileAttachment } from "./types";
 
+function isCompactWebUiActive(): boolean {
+  return (
+    typeof document !== "undefined" && document.documentElement.hasAttribute("data-compact-web-ui")
+  );
+}
+
 const RIGHT_PANEL_KINDS = [
   "diff",
   "files",
@@ -1380,9 +1386,9 @@ export const useRightPanelStore = create<RightPanelStoreState>()(
               return upsertSurface(current, singletonSurface("files"));
             }
             const relativePath = normalizeWorkspaceFilePath(requestedPath);
-            const withoutStandaloneExplorer = current.surfaces.filter(
-              (surface) => surface.kind !== "files",
-            );
+            const withoutStandaloneExplorer = isCompactWebUiActive()
+              ? current.surfaces
+              : current.surfaces.filter((surface) => surface.kind !== "files");
             const surfaceId = `file:${relativePath}` as const;
             const existing = withoutStandaloneExplorer.find(
               (surface): surface is FileSurface =>
@@ -1472,7 +1478,10 @@ export const useRightPanelStore = create<RightPanelStoreState>()(
                 const kept = keepSource ? [source] : [];
                 return existing ? kept : [...kept, target];
               }
-              return !existing && target.kind === "file" && surface.kind === "files"
+              return !isCompactWebUiActive() &&
+                !existing &&
+                target.kind === "file" &&
+                surface.kind === "files"
                 ? []
                 : [surface];
             });
@@ -1482,9 +1491,9 @@ export const useRightPanelStore = create<RightPanelStoreState>()(
       openAttachment: (ref, attachment) =>
         set((state) =>
           userAction(state, scopedThreadKey(ref), (current) => {
-            const withoutStandaloneExplorer = current.surfaces.filter(
-              (surface) => surface.kind !== "files",
-            );
+            const withoutStandaloneExplorer = isCompactWebUiActive()
+              ? current.surfaces
+              : current.surfaces.filter((surface) => surface.kind !== "files");
             return upsertSurface(
               { ...current, surfaces: withoutStandaloneExplorer },
               attachmentSurface(attachment),

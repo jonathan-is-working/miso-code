@@ -11,6 +11,7 @@ import { useT3ProjectFileState } from "../../hooks/useT3ProjectFileScripts";
 import { type EnvMode, type EnvironmentOption } from "../BranchToolbar.logic";
 import { BranchToolbar } from "../BranchToolbar";
 import GitActionsControl from "../GitActionsControl";
+import { useCompactWebUi } from "../../hooks/useCompactWebUi";
 import ProjectScriptsControl, { type ProjectScriptActionResult } from "../ProjectScriptsControl";
 import { T } from "gt-react";
 import { useState, type ComponentProps, type ReactNode } from "react";
@@ -112,6 +113,7 @@ const scratchWorkspaceRootAtomFamily = Atom.family((environmentId: EnvironmentId
 export function ThreadDetailsPanel(props: ThreadDetailsPanelProps) {
   const visible = useClientSettings(resolveThreadDetailsVisibility);
   const order = useClientSettings(resolveThreadDetailsOrder);
+  const compact = useCompactWebUi();
   const [menuPosition, setMenuPosition] = useState<{ x: number; y: number } | null>(null);
   const t3File = useT3ProjectFileState(
     props.environmentId,
@@ -238,28 +240,30 @@ export function ThreadDetailsPanel(props: ThreadDetailsPanelProps) {
               badgeWorkspaceMode={!show.workspace}
             />
           ) : null,
-          workspace: show.workspace ? (
-            <BranchToolbar
-              {...runContextProps}
-              panelSection="workspace"
-              machineRowHidden={!show.environment}
-            />
-          ) : null,
-          openIn: show.openIn ? (
-            <OpenInPicker
-              openFavoriteEditorShortcutLabel={shortcutLabelForCommand(
-                props.keybindings,
-                "editor.openFavorite",
-              )}
-              environmentId={props.environmentId}
-              availableEditors={props.availableEditors}
-              openInCwd={props.gitCwd}
-              enableShortcut={props.openInShortcutEnabled}
-              displayMode="panel"
-            />
-          ) : null,
+          workspace:
+            !compact && show.workspace ? (
+              <BranchToolbar
+                {...runContextProps}
+                panelSection="workspace"
+                machineRowHidden={!show.environment}
+              />
+            ) : null,
+          openIn:
+            !compact && show.openIn ? (
+              <OpenInPicker
+                openFavoriteEditorShortcutLabel={shortcutLabelForCommand(
+                  props.keybindings,
+                  "editor.openFavorite",
+                )}
+                environmentId={props.environmentId}
+                availableEditors={props.availableEditors}
+                openInCwd={props.gitCwd}
+                enableShortcut={props.openInShortcutEnabled}
+                displayMode="panel"
+              />
+            ) : null,
           scripts:
-            show.scripts && props.activeProjectScripts ? (
+            !compact && show.scripts && props.activeProjectScripts ? (
               <ProjectScriptsControl
                 environmentId={props.environmentId}
                 displayMode="panel"

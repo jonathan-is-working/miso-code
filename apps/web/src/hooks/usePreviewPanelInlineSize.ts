@@ -1,5 +1,6 @@
 import { useState } from "react";
 
+import { useCompactWebUi } from "./useCompactWebUi";
 import { type ResizableWidthHandlers, useResizableWidth } from "./useResizableWidth";
 import { observeResize } from "../lib/observeResize";
 
@@ -12,10 +13,12 @@ export interface PreviewPanelInlineSize {
 
 const PREVIEW_PANEL_WIDTH_STORAGE_KEY = "t3code:preview-panel-width";
 const PREVIEW_PANEL_MIN_WIDTH = 360;
+const COMPACT_PREVIEW_PANEL_MIN_WIDTH = 220;
 const PREVIEW_PANEL_MAX_WIDTH_FRACTION = 0.7;
 /** Below this, the sibling chat column's composer overflows. */
 const SIBLING_COLUMN_MIN_WIDTH = 360;
 const PREVIEW_PANEL_DEFAULT_WIDTH = 540;
+const COMPACT_PREVIEW_PANEL_DEFAULT_WIDTH = 280;
 
 export function usePreviewPanelInlineSize(
   options: {
@@ -25,17 +28,26 @@ export function usePreviewPanelInlineSize(
     readonly container?: HTMLElement | null | undefined;
   } = {},
 ): PreviewPanelInlineSize {
+  const compact = useCompactWebUi();
+  const minWidth = compact ? COMPACT_PREVIEW_PANEL_MIN_WIDTH : PREVIEW_PANEL_MIN_WIDTH;
   const enabled = options.enabled ?? true;
   const container = options.container;
   const [maxWidth, setMaxWidth] = useState(() =>
-    getPreviewPanelMaxWidth(typeof window === "undefined" ? 1280 : window.innerWidth),
+    getPreviewPanelMaxWidth(
+      typeof window === "undefined" ? 1280 : window.innerWidth,
+      undefined,
+      minWidth,
+    ),
   );
+  const baseStorageKey = options.widthStorageKey ?? PREVIEW_PANEL_WIDTH_STORAGE_KEY;
   const { width, handlers } = useResizableWidth({
-    storageKey: options.widthStorageKey ?? PREVIEW_PANEL_WIDTH_STORAGE_KEY,
-    defaultWidth: options.defaultWidth ?? PREVIEW_PANEL_DEFAULT_WIDTH,
-    minWidth: PREVIEW_PANEL_MIN_WIDTH,
+    storageKey: compact ? `${baseStorageKey}:compact` : baseStorageKey,
+    defaultWidth: compact
+      ? COMPACT_PREVIEW_PANEL_DEFAULT_WIDTH
+      : (options.defaultWidth ?? PREVIEW_PANEL_DEFAULT_WIDTH),
+    minWidth,
     maxWidth,
-    edge: "left",
+    edge: compact ? "right" : "left",
   });
   const observeRow = (host: HTMLElement) => {
     const row = container ?? (enabled ? host.parentElement : null) ?? null;
@@ -45,7 +57,7 @@ export function usePreviewPanelInlineSize(
     // drag, but an unchanged cap skips re-rendering the owner.
     let rowWidth: number | undefined;
     const updateMaxWidth = () => {
-      setMaxWidth(getPreviewPanelMaxWidth(view.innerWidth, rowWidth));
+      setMaxWidth(getPreviewPanelMaxWidth(view.innerWidth, rowWidth, minWidth));
     };
     let frame = 0;
     const onResize = () => {
@@ -78,10 +90,14 @@ export function usePreviewPanelInlineSize(
   return { width, handlers, observeRow };
 }
 
-function getPreviewPanelMaxWidth(viewportWidth: number, containerWidth?: number): number {
+function getPreviewPanelMaxWidth(
+  viewportWidth: number,
+  containerWidth?: number,
+  minWidth = PREVIEW_PANEL_MIN_WIDTH,
+): number {
   const fractionCap = Math.floor(viewportWidth * PREVIEW_PANEL_MAX_WIDTH_FRACTION);
   const containerCap =
     containerWidth === undefined ? Infinity : Math.floor(containerWidth) - SIBLING_COLUMN_MIN_WIDTH;
   // Keep max >= min; an inverted clamp would overwrite the saved width on drag end.
-  return Math.max(PREVIEW_PANEL_MIN_WIDTH, Math.min(fractionCap, containerCap));
+  return Math.max(minWidth, Math.min(fractionCap, containerCap));
 }

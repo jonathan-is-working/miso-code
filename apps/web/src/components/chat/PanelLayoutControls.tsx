@@ -1,9 +1,11 @@
 import {
+  FolderTreeIcon,
   PanelBottomIcon,
   PanelRightIcon,
   SquareMenuIcon,
   Maximize2Icon,
   Minimize2Icon,
+  TerminalIcon,
 } from "lucide-react";
 import { useGT } from "gt-react";
 import { memo, type ReactNode, useLayoutEffect, useRef } from "react";
@@ -12,6 +14,7 @@ import { cn } from "~/lib/utils";
 import { useOwnerWindow } from "~/lib/ownerWindow";
 import { requestWorkspaceContentFocus } from "~/lib/workspaceFocus";
 
+import { useCompactWebUi } from "../../hooks/useCompactWebUi";
 import type { ThreadPanelPresentation } from "../../rightPanelLayout";
 import { PopoverCreateHandle, PopoverTrigger } from "../ui/popover";
 import { useMobileSidebarSheetMounted } from "../ui/sidebar";
@@ -76,6 +79,7 @@ export const PanelLayoutControls = memo(function PanelLayoutControls({
       <SquareMenuIcon className="size-4" />
     </Toggle>
   );
+  const compact = useCompactWebUi();
   const threadPanelControl = (
     <SharedTooltipTrigger
       render={<span className="flex shrink-0" data-thread-panel-toggle />}
@@ -119,11 +123,12 @@ export const PanelLayoutControls = memo(function PanelLayoutControls({
             onFocus={terminalAvailable ? preloadThreadTerminalDrawer : undefined}
             onPressedChange={onToggleTerminal}
             aria-label={gt`Toggle terminal drawer`}
+            data-terminal-toggle
             variant="ghost"
             size="sm"
             disabled={!terminalAvailable}
           >
-            <PanelBottomIcon className="size-4" />
+            {compact ? <TerminalIcon className="size-4" /> : <PanelBottomIcon className="size-4" />}
           </Toggle>
         </SharedTooltipTrigger>
       ) : null}
@@ -163,7 +168,11 @@ export const PanelLayoutControls = memo(function PanelLayoutControls({
             size="sm"
             disabled={!rightPanelAvailable}
           >
-            <PanelRightIcon className="size-4" />
+            {compact ? (
+              <FolderTreeIcon className="size-4" />
+            ) : (
+              <PanelRightIcon className="size-4" />
+            )}
           </Toggle>
         </SharedTooltipTrigger>
       ) : null}
@@ -256,6 +265,7 @@ export function WorkspaceTitlebarControls(props: {
   }, [rightPanelOpen, maximized]);
 
   const mobileSidebarSheetMounted = useMobileSidebarSheetMounted();
+  const compact = useCompactWebUi();
   return (
     <div
       ref={controlsRef}
@@ -265,7 +275,7 @@ export function WorkspaceTitlebarControls(props: {
       )}
       data-workspace-titlebar-controls
     >
-      {props.showMaximizeControl ? (
+      {!compact && props.showMaximizeControl ? (
         <span
           aria-hidden={!props.rightPanelOpen}
           // Fading out on close would show it beside the thread details toggle that replaces it.
