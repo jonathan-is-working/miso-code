@@ -7,7 +7,7 @@ const PANE_ORDER: ReadonlyArray<Exclude<VimPane, "FLOAT" | "FLOAT_TREE" | "BOTTO
   "RIGHT",
 ];
 
-export function isEditableTarget(target: EventTarget | null): boolean {
+function isEditableTarget(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) return false;
   if (target.closest("[data-thread-terminal-drawer]")) return true;
   if (target.isContentEditable) return true;
