@@ -7,6 +7,7 @@
       content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content"
     />
     <meta name="theme-color" content="#000000" />
+    <link rel="icon" type="image/svg+xml" href="/miso-favicon.svg" />
     <link rel="icon" href="/favicon.ico" sizes="48x48" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="manifest" href="/manifest.webmanifest" />
@@ -122,6 +123,20 @@
               chrome: "oklch(0.225975 0.031062 293.741)",
             },
           },
+          "t3-gruvbox": {
+            light: {
+              background: "#fbf1c7",
+              foreground: "#282828",
+              accent: "#af3a03",
+              chrome: "#fbf1c7",
+            },
+            dark: {
+              background: "#282828",
+              foreground: "#ebdbb2",
+              accent: "#fe8019",
+              chrome: "#282828",
+            },
+          },
         };
         const BUILT_IN_THEME_MODES = Object.fromEntries(
           Object.entries(BUILT_IN_THEME_PALETTES).map(([id, palettes]) => [
@@ -138,6 +153,7 @@
           "ocean",
           "ember",
           "iris",
+          "t3-gruvbox",
           "t3-chat-dark",
           "t3-grove",
           "t3-ocean",
@@ -378,6 +394,27 @@
             }
           }
           setThemeColor(chromeColor);
+          try {
+            const bootThemeKey = `${document.documentElement.dataset.themeId ?? ""}:${isDark ? "dark" : "light"}`;
+            const cachedFavicon = JSON.parse(
+              window.localStorage.getItem("miso:favicon:v1") ?? "null",
+            );
+            if (
+              isRecord(cachedFavicon) &&
+              cachedFavicon.themeKey === bootThemeKey &&
+              typeof cachedFavicon.href === "string" &&
+              cachedFavicon.href.startsWith("data:image/svg+xml,")
+            ) {
+              const iconLinks = Array.from(document.querySelectorAll?.('link[rel="icon"]') ?? []);
+              const svgLink = iconLinks.find((el) => el.getAttribute("type") === "image/svg+xml");
+              for (const el of iconLinks) {
+                if (el !== svgLink) el.remove();
+              }
+              if (svgLink && svgLink.getAttribute("href") !== cachedFavicon.href) {
+                svgLink.setAttribute("href", cachedFavicon.href);
+              }
+            }
+          } catch {}
         } catch {
           let prefersDark = true;
           try {
@@ -414,7 +451,9 @@
       }
 
       #boot-shell {
-        position: relative;
+        position: fixed;
+        inset: 0;
+        z-index: 9999;
         overflow: hidden;
         display: flex;
         min-height: 100%;
@@ -422,6 +461,12 @@
         justify-content: center;
         background: inherit;
         color: inherit;
+        transition: opacity 520ms cubic-bezier(0.25, 0.8, 0.25, 1);
+      }
+
+      #boot-shell.boot-shell-leaving {
+        opacity: 0;
+        pointer-events: none;
       }
 
       html[data-theme-selected="true"] #boot-shell {
@@ -433,6 +478,22 @@
         position: relative;
         z-index: 1;
         display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+      }
+
+      #boot-shell-lockup {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        animation: boot-lockup-settle 950ms cubic-bezier(0.22, 1, 0.36, 1) 1150ms both;
+      }
+
+      #boot-shell-stage {
+        position: relative;
+        display: flex;
         align-items: center;
         justify-content: center;
         width: 96px;
@@ -440,14 +501,207 @@
       }
 
       #boot-shell-logo {
-        width: 64px;
-        height: 64px;
-        object-fit: contain;
+        position: relative;
+        z-index: 1;
+        width: 96px;
+        height: 96px;
+        overflow: visible;
+      }
+
+      #boot-shell-rule {
+        width: 24px;
+        height: 1.5px;
+        margin-top: 12px;
+        border-radius: 999px;
+        background: var(--boot-accent, #fe8019);
+        transform-origin: center;
+        animation: boot-rule-draw 750ms cubic-bezier(0.22, 1, 0.36, 1) 1240ms both;
+      }
+
+      #boot-shell-wordmark {
+        position: relative;
+        display: inline-flex;
+        align-items: baseline;
+        margin-top: 10px;
+        padding: 4px 6px;
+        font-family:
+          "JetBrainsMono Nerd Font", "JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas,
+          monospace;
+        font-size: 25px;
+        font-weight: 600;
+        line-height: 1.15;
+        color: var(--boot-foreground, currentColor);
+        letter-spacing: 0.06em;
+        animation: boot-wordmark-track 950ms cubic-bezier(0.22, 1, 0.36, 1) 1320ms both;
+      }
+
+      .boot-letter {
+        display: inline-block;
+        animation: boot-letter-rise 760ms cubic-bezier(0.25, 0.8, 0.25, 1) both;
+      }
+
+      .boot-letter:nth-child(1) {
+        animation-delay: 1320ms;
+      }
+      .boot-letter:nth-child(2) {
+        animation-delay: 1420ms;
+      }
+      .boot-letter:nth-child(3) {
+        animation-delay: 1520ms;
+      }
+      .boot-letter:nth-child(4) {
+        animation-delay: 1620ms;
+      }
+
+      #boot-sprout-soil {
+        transform-origin: 3089px 4671px;
+        animation: boot-sprout-soil 360ms cubic-bezier(0.22, 1, 0.36, 1) both;
+      }
+
+      /* The closed shoot rises from below the clipped ground line, wandering before it straightens. */
+      #boot-sprout-shoot {
+        transform-origin: 3088px 4671px;
+        animation: boot-sprout-rise 920ms 120ms both;
+      }
+
+      #boot-sprout-stem {
+        transform-origin: 3088px 4671px;
+        animation: boot-sprout-thicken 1150ms ease-out 220ms both;
+      }
+
+      #boot-sprout-leaf-left,
+      #boot-sprout-leaf-right {
+        transform-origin: 3088px 2860px;
+        animation: boot-sprout-unfurl 900ms 480ms both;
+      }
+
+      #boot-sprout-leaf-left {
+        --boot-sprout-fold: 46deg;
+        --boot-sprout-axis: 38.7deg;
+      }
+
+      #boot-sprout-leaf-right {
+        --boot-sprout-fold: -43deg;
+        --boot-sprout-axis: -42.2deg;
+        animation-delay: 580ms;
+      }
+
+      /* Finite, so a long boot does not repaint forever. */
+      #boot-sprout-plant {
+        transform-origin: 3088px 4671px;
+        animation: boot-sprout-sway 3600ms ease-in-out 1650ms 6;
+      }
+
+      @keyframes boot-sprout-soil {
+        from {
+          transform: scale(0);
+        }
+      }
+
+      @keyframes boot-sprout-rise {
+        from {
+          transform: rotate(-6deg) translateY(2650px);
+          animation-timing-function: cubic-bezier(0.4, 0.2, 0.7, 0.7);
+        }
+        55% {
+          transform: rotate(4deg) translateY(700px);
+          animation-timing-function: cubic-bezier(0.3, 0.5, 0.4, 1);
+        }
+        to {
+          transform: rotate(0deg) translateY(0);
+        }
+      }
+
+      @keyframes boot-sprout-thicken {
+        from {
+          transform: scaleX(0.4);
+        }
+      }
+
+      /* Scales along the leaf's own axis: it lengthens first, then opens and widens. */
+      @keyframes boot-sprout-unfurl {
+        from {
+          animation-timing-function: cubic-bezier(0.4, 0, 0.7, 0.7);
+          transform: rotate(var(--boot-sprout-fold)) rotate(var(--boot-sprout-axis))
+            scale(0.36, 0.3) rotate(calc(-1 * var(--boot-sprout-axis)));
+        }
+        48% {
+          animation-timing-function: cubic-bezier(0.3, 0.4, 0.5, 1);
+          transform: rotate(calc(0.55 * var(--boot-sprout-fold))) rotate(var(--boot-sprout-axis))
+            scale(0.76, 0.54) rotate(calc(-1 * var(--boot-sprout-axis)));
+        }
+        to {
+          transform: rotate(0deg) rotate(var(--boot-sprout-axis)) scale(1, 1)
+            rotate(calc(-1 * var(--boot-sprout-axis)));
+        }
+      }
+
+      @keyframes boot-sprout-sway {
+        25% {
+          transform: rotate(-1.8deg);
+        }
+        75% {
+          transform: rotate(1.8deg);
+        }
+      }
+
+      @keyframes boot-lockup-settle {
+        from {
+          transform: translateY(12px);
+        }
+        to {
+          transform: translateY(0);
+        }
+      }
+
+      @keyframes boot-rule-draw {
+        from {
+          opacity: 0;
+          transform: scaleX(0);
+        }
+        to {
+          opacity: 0.55;
+          transform: scaleX(1);
+        }
+      }
+
+      @keyframes boot-wordmark-track {
+        from {
+          letter-spacing: 0.14em;
+        }
+        to {
+          letter-spacing: 0.06em;
+        }
+      }
+
+      @keyframes boot-letter-rise {
+        from {
+          opacity: 0;
+          transform: translateY(12px);
+          filter: blur(2px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+          filter: blur(0);
+        }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        #boot-shell,
+        #boot-shell-lockup,
+        #boot-shell-rule,
+        #boot-shell-wordmark,
+        .boot-letter,
+        #boot-shell-logo * {
+          animation: none;
+          transition: none;
+        }
       }
 
       #boot-shell-progress {
         position: absolute;
-        top: calc(100% + 8px);
+        top: calc(100% + 16px);
         display: flex;
         flex-direction: column;
         align-items: center;
@@ -735,27 +989,66 @@
       if (desktopDisplayName) document.title = desktopDisplayName;
     </script>
     <!-- vite.config.ts stamps the web build's channel into this title. -->
-    <title>T3 Code</title>
+    <title>Miso</title>
   </head>
   <body>
-    <div id="root">
-      <div id="boot-shell">
-        <div id="boot-shell-card" aria-label="T3 Code splash screen">
-          <img id="boot-shell-logo" src="/apple-touch-icon.png" alt="T3 Code" />
-          <div id="boot-shell-progress" hidden>
-            <p id="boot-shell-progress-title">Finishing update</p>
-            <div id="boot-shell-progress-track" aria-hidden="true">
-              <div id="boot-shell-progress-step"></div>
-              <div id="boot-shell-progress-done"></div>
-            </div>
-            <p id="boot-shell-progress-meta">
-              <span id="boot-shell-progress-count" role="status"></span
-              ><span id="boot-shell-progress-elapsed" aria-hidden="true"></span>
-            </p>
-            <p id="boot-shell-progress-hint" hidden>
-              This step can take a while with a lot of chat history. T3 Code opens when it's done.
-            </p>
+    <div id="root"></div>
+    <div id="boot-shell">
+      <div id="boot-shell-card" aria-label="Miso splash screen">
+        <div id="boot-shell-lockup">
+          <div id="boot-shell-stage">
+            <svg id="boot-shell-logo" viewBox="1450 1300 3350 3900" aria-hidden="true">
+              <ellipse
+                id="boot-sprout-soil"
+                cx="3089"
+                cy="4671.01"
+                rx="1394"
+                ry="475"
+                fill="var(--boot-foreground, #bdae93)"
+                fill-opacity="0.6"
+              />
+              <clipPath id="boot-sprout-ground">
+                <path d="M0 0H6272V4730H3500Q3088 4590 2676 4730H0Z" />
+              </clipPath>
+              <g clip-path="url(#boot-sprout-ground)">
+                <g id="boot-sprout-plant" fill="var(--boot-accent, #fe8019)">
+                  <g id="boot-sprout-shoot">
+                    <path
+                      id="boot-sprout-stem"
+                      d="M2925 2780C2950 3400 2945 4100 2800 4760V5300H3376V4760C3231 4100 3226 3400 3251 2780Z"
+                    />
+                    <path
+                      id="boot-sprout-leaf-left"
+                      d="M1580.05 1642.39C1671.13 1512.38 2142.71 1563.43 2577.96 1868.35C3013.21 2173.28 3307.35 2744.8 3216.27 2874.81C3125.19 3004.82 2412.04 2806.51 2071.18 2607.66C1730.31 2408.81 1488.97 1772.4 1580.05 1642.39Z"
+                    />
+                    <path
+                      id="boot-sprout-leaf-right"
+                      d="M4637.49 1445.71C4529.66 1314.33 4031 1406.74 3591.96 1767.07C3152.93 2127.4 2886.31 2760.81 2994.13 2892.18C3101.96 3023.56 3846.1 2754.6 4193.21 2515.03C4540.33 2275.46 4745.31 1577.08 4637.49 1445.71Z"
+                    />
+                  </g>
+                </g>
+              </g>
+            </svg>
           </div>
+          <div id="boot-shell-rule" aria-hidden="true"></div>
+          <div id="boot-shell-wordmark" aria-label="Miso">
+            <span class="boot-letter">M</span><span class="boot-letter">i</span
+            ><span class="boot-letter">s</span><span class="boot-letter">o</span>
+          </div>
+        </div>
+        <div id="boot-shell-progress" hidden>
+          <p id="boot-shell-progress-title">Finishing update</p>
+          <div id="boot-shell-progress-track" aria-hidden="true">
+            <div id="boot-shell-progress-step"></div>
+            <div id="boot-shell-progress-done"></div>
+          </div>
+          <p id="boot-shell-progress-meta">
+            <span id="boot-shell-progress-count" role="status"></span
+            ><span id="boot-shell-progress-elapsed" aria-hidden="true"></span>
+          </p>
+          <p id="boot-shell-progress-hint" hidden>
+            This step can take a while with a lot of chat history. Miso opens when it's done.
+          </p>
         </div>
       </div>
     </div>

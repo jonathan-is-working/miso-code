@@ -70,6 +70,7 @@ import {
   type MarkedText,
 } from "@t3tools/client-runtime/errors";
 import { appAtomRegistry, subscribeAtomChanges } from "./rpc/atomRegistry";
+import { GRUVBOX_THEME } from "./gruvboxTheme";
 import { applyThemeBackground } from "./themeBackground";
 import { applyThemeCss } from "./themeCss";
 import { themeServerEnvironmentThemesAtom } from "./state/server";
@@ -543,12 +544,15 @@ function applyContextChipVariables(root: HTMLElement, colors: ThemeColors): void
   }
 }
 
-const BUILT_IN_THEME_DEFINITIONS: ReadonlyArray<ThemeDefinition> = BUILT_IN_THEMES;
+export const WEB_BUILT_IN_THEMES: ReadonlyArray<ThemeDefinition> = [
+  ...BUILT_IN_THEMES,
+  GRUVBOX_THEME,
+];
 
 export function getThemeDefinition(theme: ThemePreference): ThemeDefinition | null {
   const themeId = themeIdFromPreference(theme);
   return (
-    BUILT_IN_THEME_DEFINITIONS.find((definition) => definition.id === themeId) ??
+    WEB_BUILT_IN_THEMES.find((definition) => definition.id === themeId) ??
     getCustomThemes().find((definition) => definition.id === themeId) ??
     getEnvironmentThemes().find((definition) => definition.id === themeId) ??
     null
@@ -558,8 +562,7 @@ export function getThemeDefinition(theme: ThemePreference): ThemeDefinition | nu
 export function themeAllowsSidebarArtwork(theme: ThemePreference): boolean {
   const themeId = themeIdFromPreference(theme);
   return (
-    BUILT_IN_THEME_DEFINITIONS.find((definition) => definition.id === themeId)?.sidebarArtwork ===
-    true
+    WEB_BUILT_IN_THEMES.find((definition) => definition.id === themeId)?.sidebarArtwork === true
   );
 }
 
@@ -661,7 +664,7 @@ export function installCustomTheme(theme: ThemeDefinition): ThemeDefinition {
   }
   const library = getWritableCustomThemeLibrary();
   if (
-    BUILT_IN_THEME_DEFINITIONS.some((existing) => existing.id === theme.id) ||
+    WEB_BUILT_IN_THEMES.some((existing) => existing.id === theme.id) ||
     library.storedThemes.some((storedTheme) => storedThemeHasId(storedTheme, theme.id))
   ) {
     throw translatableError(msg`A theme named "${{ label: theme.label }}" is already installed.`);
@@ -728,7 +731,7 @@ export function replaceCustomThemeCollection(
       msg("Your installed themes changed while this package was downloading. Try again."),
     );
   }
-  const occupiedIds = new Set(BUILT_IN_THEME_DEFINITIONS.map((theme) => theme.id));
+  const occupiedIds = new Set(WEB_BUILT_IN_THEMES.map((theme) => theme.id));
   for (const storedTheme of library.storedThemes) {
     if (
       !storedThemeHasCollectionId(storedTheme, collectionId) &&

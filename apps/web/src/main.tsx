@@ -42,6 +42,25 @@ if (isElectron) {
   }
 }
 
+function dismissBootShell() {
+  const shell = document.getElementById("boot-shell");
+  if (!shell || shell.querySelector("#boot-error")) return;
+  const reducedMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
+  if (reducedMotion) {
+    shell.remove();
+    return;
+  }
+  const minVisibleMs = 2450;
+  const delay = Math.max(0, minVisibleMs - performance.now());
+  window.setTimeout(() => {
+    if (!shell.isConnected || shell.querySelector("#boot-error")) return;
+    shell.classList.add("boot-shell-leaving");
+    const remove = () => shell.remove();
+    shell.addEventListener("transitionend", remove, { once: true });
+    window.setTimeout(remove, 580);
+  }, delay);
+}
+
 export const startup = Promise.all([
   managedAuthShellModule?.then((module) => module.default) ?? null,
   hasCloudPublicConfig(cloudConfig)
@@ -62,6 +81,7 @@ export const startup = Promise.all([
         )}
       </React.StrictMode>,
     );
+    dismissBootShell();
   })
   .catch((error: unknown) => {
     if (chunkLoadState.reloadScheduled) return;

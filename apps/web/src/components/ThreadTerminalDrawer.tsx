@@ -346,8 +346,33 @@ function readThemeColor(styles: CSSStyleDeclaration, variable: string, fallback:
   return normalizeComputedColor(styles.getPropertyValue(variable), fallback);
 }
 
+const COMPACT_KITTY_VENOM_PALETTE: ReadonlyArray<GhosttyColor> = [
+  { r: 0x00, g: 0x00, b: 0x00 },
+  { r: 0xff, g: 0x5c, b: 0x7a },
+  { r: 0x6f, g: 0xb6, b: 0xff },
+  { r: 0xff, g: 0xd8, b: 0x66 },
+  { r: 0xb3, g: 0xd8, b: 0xff },
+  { r: 0xc0, g: 0x99, b: 0xff },
+  { r: 0x66, g: 0xf2, b: 0xff },
+  { r: 0xff, g: 0xff, b: 0xff },
+  { r: 0x1c, g: 0x1f, b: 0x26 },
+  { r: 0xff, g: 0x5c, b: 0x7a },
+  { r: 0x6f, g: 0xb6, b: 0xff },
+  { r: 0xff, g: 0xd8, b: 0x66 },
+  { r: 0xb3, g: 0xd8, b: 0xff },
+  { r: 0xc0, g: 0x99, b: 0xff },
+  { r: 0x66, g: 0xf2, b: 0xff },
+  { r: 0xff, g: 0xff, b: 0xff },
+];
+
 function terminalFontOptions(family: string, size: number): { family?: string; size: number } {
   const trimmed = family.trim();
+  if (document.documentElement.hasAttribute("data-compact-web-ui")) {
+    return {
+      family: trimmed.length > 0 ? trimmed : "JetBrainsMono Nerd Font",
+      size: 14,
+    };
+  }
   return trimmed.length > 0 ? { family: trimmed, size } : { size };
 }
 
@@ -410,7 +435,9 @@ export function terminalThemeFromApp(mountElement?: HTMLElement | null): Ghostty
       terminalCursor,
       isDark ? { r: 180, g: 203, b: 255 } : { r: 38, g: 56, b: 78 },
     ),
-    palette: TERMINAL_PALETTES[isDark ? "dark" : "light"],
+    palette: document.documentElement.hasAttribute("data-compact-web-ui")
+      ? COMPACT_KITTY_VENOM_PALETTE
+      : TERMINAL_PALETTES[isDark ? "dark" : "light"],
     selectionBackground: terminalSelection,
   };
 }
@@ -1305,7 +1332,7 @@ function TerminalSessionViewport({
       });
       themeObserver.observe(document.documentElement, {
         attributes: true,
-        attributeFilter: ["class", "style"],
+        attributeFilter: ["class", "style", "data-compact-web-ui"],
       });
       setupCleanups.push(() => themeObserver.disconnect());
 

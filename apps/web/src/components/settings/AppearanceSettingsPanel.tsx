@@ -25,6 +25,7 @@ import { useEnvironmentIdentificationMode } from "../../hooks/useSettings";
 import { useTheme } from "../../hooks/useTheme";
 import { useScopedSettings, useUpdateScopedSettings } from "./useScopedSettings";
 import { Select, SelectItem, SelectPopup, SelectTrigger, SelectValue } from "../ui/select";
+import { TuiFontSettingsControl } from "../CompactWebUiSwitch";
 import { Switch } from "../ui/switch";
 import { ThemeLibrary } from "./ThemeSettings";
 import {
@@ -424,6 +425,12 @@ export function AppearanceSettingsPanel() {
               aria-label={gt`Render math`}
             />
           }
+        />
+        <SettingsRow
+          id="tui-font"
+          title={gt`TUI font`}
+          description={gt`Choose which areas use the monospace TUI font.`}
+          control={<TuiFontSettingsControl />}
         />
         <AdvancedSettings
           targetIds={[
