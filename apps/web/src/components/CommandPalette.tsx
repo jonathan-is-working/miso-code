@@ -71,7 +71,11 @@ import {
   CornerLeftUpIcon,
   FileSearchIcon,
   FolderGit2Icon,
+  FileDiffIcon,
+  FilesIcon,
   FolderIcon,
+  GlobeIcon,
+  SmartphoneIcon,
   FolderPlusIcon,
   MessageSquareDashedIcon,
   LinkIcon,
@@ -2158,7 +2162,80 @@ function OpenCommandPaletteDialog(props: {
     });
   }
 
-  const rootGroups = buildRootGroups({ actionItems, recentThreadItems }, messages);
+  const surfaceGroup: CommandPaletteGroup | null =
+    previewPanelThreadRef !== null
+      ? {
+          value: "surfaces",
+          label: gt`Open a surface`,
+          items: [
+            {
+              value: "surface:browser",
+              kind: "action",
+              title: gt`Browser`,
+              searchTerms: ["browser", "preview", "web"],
+              icon: <GlobeIcon className={ITEM_ICON_CLASS} />,
+              run: async () => {
+                useRightPanelStore.getState().open(previewPanelThreadRef, "preview");
+              },
+            },
+            {
+              value: "surface:files",
+              kind: "action",
+              title: gt`Files`,
+              searchTerms: ["files", "explorer", "tree"],
+              icon: <FilesIcon className={ITEM_ICON_CLASS} />,
+              run: async () => {
+                const store = useRightPanelStore.getState();
+                store.setMaximized(previewPanelThreadRef, false);
+                store.open(previewPanelThreadRef, "files");
+              },
+            },
+            {
+              value: "surface:diff",
+              kind: "action",
+              title: gt`Diff`,
+              searchTerms: ["diff", "changes", "git"],
+              icon: <FileDiffIcon className={ITEM_ICON_CLASS} />,
+              run: async () => {
+                useRightPanelStore.getState().open(previewPanelThreadRef, "diff");
+              },
+            },
+            {
+              value: "surface:pull-requests",
+              kind: "action",
+              title: gt`Pull request`,
+              searchTerms: ["pull request", "pr", "linked items"],
+              icon: <PullRequestGlyph.link className={ITEM_ICON_CLASS} />,
+              run: async () => {
+                useRightPanelStore.getState().open(previewPanelThreadRef, "pull-requests");
+              },
+            },
+            {
+              value: "surface:device",
+              kind: "action",
+              title: gt`Device`,
+              searchTerms: ["device", "mobile", "simulator"],
+              icon: <SmartphoneIcon className={ITEM_ICON_CLASS} />,
+              run: async () => {
+                useRightPanelStore.getState().open(previewPanelThreadRef, "device");
+              },
+            },
+            {
+              value: "surface:subagents",
+              kind: "action",
+              title: gt`Subagents`,
+              searchTerms: ["subagents", "agents"],
+              icon: <BotIcon className={ITEM_ICON_CLASS} />,
+              run: async () => {
+                useRightPanelStore.getState().open(previewPanelThreadRef, "subagents");
+              },
+            },
+          ],
+        }
+      : null;
+
+  const baseRootGroups = buildRootGroups({ actionItems, recentThreadItems }, messages);
+  const rootGroups = surfaceGroup ? [surfaceGroup, ...baseRootGroups] : baseRootGroups;
   const sourceSelectionViewValue =
     addProjectEnvironmentId === null ? null : `sources:${addProjectEnvironmentId}`;
   const activeGroups =
