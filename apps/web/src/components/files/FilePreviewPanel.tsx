@@ -5,6 +5,7 @@ import {
   CopyIcon,
   CheckIcon,
   Code2Icon,
+  ExternalLinkIcon,
   EyeIcon,
   QuoteIcon,
   Table2Icon,
@@ -72,7 +73,7 @@ import {
 } from "react";
 
 import { isBrowserPreviewFile, openFileInPreview } from "~/browser/openFileInPreview";
-import { useAssetUrlRefresh } from "~/assets/assetUrls";
+import { resolveAssetUrl, useAssetUrlRefresh } from "~/assets/assetUrls";
 import { useOpenAssetUrlState } from "~/assets/openAssetUrl";
 import { clientHostEnvironmentAtom } from "~/state/clientHostEnvironment";
 import { dismissChatOverlaysIn } from "~/components/chat/dismissChatOverlaysIn";
@@ -121,6 +122,7 @@ import { BrowserDocumentFrame, isPdfPreviewFile } from "./BrowserDocumentFrame";
 import { LargeTextPreview } from "./LargeTextPreview";
 import { PreviewImage } from "./PreviewImage";
 import FileBrowserPanel from "./FileBrowserPanel";
+import { useCompactWebUi } from "../../hooks/useCompactWebUi";
 import { FileExplorerPane } from "./FileExplorerPane";
 import { FileBreadcrumbs } from "./FileBreadcrumbs";
 import { breadcrumbPathOf, retainedBreadcrumbTrail, trailChildOf } from "./filePath";
@@ -1712,7 +1714,10 @@ function FilePreviewPanelContent({
   });
   // Everything preview-related keys off previewPath; a folder has no preview.
   const previewPath = isFolder ? null : relativePath;
-  const [explorerOpen, setExplorerOpen] = useState(() => !dialog && initialExplorerOpen());
+  const compactWebUi = useCompactWebUi();
+  const [explorerOpen, setExplorerOpen] = useState(
+    () => !dialog && (compactWebUi || initialExplorerOpen()),
+  );
   const [selectedFiles, setSelectedFiles] = useState<readonly string[]>([]);
   const [savingFiles, setSavingFiles] = useState<readonly string[] | null>(null);
   const [documentActionsSlot, setDocumentActionsSlot] = useState<HTMLElement | null>(null);
@@ -1977,6 +1982,76 @@ function FilePreviewPanelContent({
     });
   };
 
+  const canOpenInNewTab =
+    previewPath !== null &&
+    (copyableContents !== null ||
+      (Boolean(environmentHttpBaseUrl) &&
+        (attachment !== undefined || (canReadFiles && Boolean(absolutePath)))));
+
+  const handleOpenInNewTab = () => {
+    if (!canOpenInNewTab) return;
+    const openTextBlob = (popup: Window | null) => {
+      if (copyableContents === null) return false;
+      const blobUrl = URL.createObjectURL(
+        new Blob([copyableContents], { type: "text/plain;charset=utf-8" }),
+      );
+      if (popup && !popup.closed) popup.location.replace(blobUrl);
+      else window.open(blobUrl, "_blank", "noopener,noreferrer");
+      window.setTimeout(() => URL.revokeObjectURL(blobUrl), 60_000);
+      return true;
+    };
+    const resource: AssetResource | null =
+      environmentHttpBaseUrl && attachment
+        ? {
+            _tag: "attachment",
+            attachmentId: attachment.id,
+            disposition: "inline",
+            ...(attachment.name ? { fileName: attachment.name } : {}),
+            ...(attachment.mimeType ? { mimeType: attachment.mimeType } : {}),
+          }
+        : environmentHttpBaseUrl && canReadFiles && absolutePath
+          ? workspaceAssetResource({
+              kind: isHtml ? "workspace-file" : "media-file",
+              threadRef,
+              draft,
+              workspaceRoot: cwd,
+              absolutePath,
+            })
+          : null;
+    // Open synchronously inside the click gesture so browsers do not block the new tab as a popup.
+    const popup = window.open("", "_blank");
+    if (popup) popup.opener = null;
+    if (!resource || !environmentHttpBaseUrl) {
+      if (!openTextBlob(popup)) popup?.close();
+      return;
+    }
+    void (async () => {
+      const result = await createAssetUrl({
+        environmentId,
+        input: { resource },
+      });
+      if (result._tag === "Success") {
+        const url = resolveAssetUrl(environmentHttpBaseUrl, result.value.relativeUrl);
+        if (url) {
+          if (popup && !popup.closed) popup.location.replace(url);
+          else window.open(url, "_blank", "noopener,noreferrer");
+          return;
+        }
+      }
+      if (openTextBlob(popup)) return;
+      popup?.close();
+      if (result._tag !== "Success" && isAtomCommandInterrupted(result)) return;
+      const error = result._tag === "Failure" ? squashAtomCommandFailure(result) : null;
+      toastManager.add(
+        stackedThreadToast({
+          type: "error",
+          title: gt`Unable to open file in new tab`,
+          description: (error ? thrownErrorMessage(error, m) : null) ?? gt`An error occurred.`,
+        }),
+      );
+    })();
+  };
+
   const handleOpenInBrowser = () => {
     if (!canReadFiles || !canOperatePreview || !absolutePath || !environmentHttpBaseUrl) return;
     void (async () => {
@@ -2025,6 +2100,15 @@ function FilePreviewPanelContent({
     <div className="flex min-h-0 flex-1 flex-col overflow-hidden bg-background">
       {showsHeader ? (
         <div className={FILE_SURFACE_SUBHEADER_CLASS} data-surface-subheader>
+          {compactWebUi && !isHostFile && previewPath !== null ? (
+            <FileSurfaceAction
+              label={explorerOpen ? gt`Hide file explorer` : gt`Show file explorer`}
+              pressed={explorerOpen}
+              onPress={toggleExplorer}
+            >
+              <FolderTree className="size-3.5" />
+            </FileSurfaceAction>
+          ) : null}
           <ScrollArea
             radius="none"
             ref={breadcrumbRef}
@@ -2133,6 +2217,11 @@ function FilePreviewPanelContent({
               <Globe2 className="size-3.5" />
             </FileSurfaceAction>
           ) : null}
+          {canOpenInNewTab ? (
+            <FileSurfaceAction label={gt`Open in new tab`} onPress={handleOpenInNewTab}>
+              <ExternalLinkIcon className="size-3.5" />
+            </FileSurfaceAction>
+          ) : null}
           {handleSave ? (
             <FileSurfaceAction
               label={
@@ -2154,7 +2243,7 @@ function FilePreviewPanelContent({
           ) : null}
           {/* Document previews render their actions here instead of a second header row. */}
           <div ref={setDocumentActionsSlot} className="contents" />
-          {!isHostFile && previewPath !== null ? (
+          {!compactWebUi && !isHostFile && previewPath !== null ? (
             <FileSurfaceAction
               label={explorerOpen ? gt`Hide file explorer` : gt`Show file explorer`}
               pressed={explorerOpen}
@@ -2221,6 +2310,7 @@ function FilePreviewPanelContent({
       <div
         className={cn(
           "flex min-h-0 flex-1 overflow-hidden",
+          compactWebUi && "flex-row-reverse",
           keptDocuments.length > 0 && "relative",
         )}
       >

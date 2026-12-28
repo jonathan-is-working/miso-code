@@ -320,6 +320,43 @@ export function SuspenseShikiCodeBlock({
   );
 }
 
+function escapeHtml(text: string): string {
+  return text.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
+}
+
+function highlightMarkdownInline(escaped: string): string {
+  return escaped
+    .replace(/\\([\\`*_{}[\]()#+\-.!~|,$])/g, '<span class="md-src-escape">\\$1</span>')
+    .replace(
+      /\[([^\]]+)\]\(([^)]+)\)/g,
+      '[<span class="md-src-link">$1</span>](<span class="md-src-link">$2</span>)',
+    )
+    .replace(/\*\*([^*]+)\*\*/g, '<span class="md-src-bold">**$1**</span>')
+    .replace(/(^|[^*])\*([^*]+)\*(?!\*)/g, '$1<span class="md-src-italic">*$2*</span>')
+    .replace(/~~([^~]+)~~/g, '<span class="md-src-strike">~~$1~~</span>');
+}
+
+function highlightMarkdownSourceHtml(code: string): string {
+  const lines = code.split("\n");
+  let inNestedFence = false;
+  const rendered = lines.map((line) => {
+    const trimmed = line.trimStart();
+    if (/^(?:`{3,}|~{3,})/.test(trimmed)) {
+      inNestedFence = !inNestedFence;
+      return `<span class="line"><span class="md-src-fence">${escapeHtml(line)}</span></span>`;
+    }
+    if (inNestedFence) {
+      return `<span class="line">${escapeHtml(line)}</span>`;
+    }
+    const escaped = escapeHtml(line);
+    if (/^#{1,6}\s/.test(trimmed)) {
+      return `<span class="line"><span class="md-src-heading">${escaped}</span></span>`;
+    }
+    return `<span class="line">${highlightMarkdownInline(escaped)}</span>`;
+  });
+  return `<pre class="shiki"><code>${rendered.join("\n")}</code></pre>`;
+}
+
 interface UncachedShikiCodeBlockProps {
   code: string;
   language: string;
@@ -347,7 +384,11 @@ function UncachedShikiCodeBlock({
   useEffect(() => {
     if (!isStreaming) incrementalHighlight?.dispose();
   });
+  const isMarkdownSource = language === "markdown" || language === "md";
   const highlighted = (() => {
+    if (isMarkdownSource) {
+      return highlightMarkdownSourceHtml(code);
+    }
     const result = (() => {
       try {
         if (incrementalHighlight) return incrementalHighlight(code);

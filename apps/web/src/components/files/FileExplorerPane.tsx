@@ -2,6 +2,7 @@ import { useGT } from "gt-react";
 import { type CSSProperties, type ReactNode, useState } from "react";
 
 import { RightPanelResizeHandle } from "~/components/preview/RightPanelResizeHandle";
+import { useCompactWebUi } from "~/hooks/useCompactWebUi";
 import { RESIZABLE_WIDTH_PROPERTY, useResizableWidth } from "~/hooks/useResizableWidth";
 import { observeResize } from "~/lib/observeResize";
 import { cn } from "~/lib/utils";
@@ -31,6 +32,7 @@ export function FileExplorerPane({
   minWidth?: number;
   resizeLabel?: string;
 }) {
+  const compact = useCompactWebUi();
   const gt = useGT();
   const [maxWidth, setMaxWidth] = useState(MAX_WIDTH);
   const [responsiveDefaultWidth, setResponsiveDefaultWidth] = useState(defaultWidth);
@@ -39,7 +41,7 @@ export function FileExplorerPane({
     defaultWidth: responsiveDefaultWidth,
     minWidth,
     maxWidth,
-    edge: "left",
+    edge: compact ? "right" : "left",
   });
 
   return (
@@ -63,10 +65,15 @@ export function FileExplorerPane({
         measure();
         return observeResize(row, measure);
       }}
+      data-file-explorer-pane=""
       aria-label={gt`File explorer`}
       className={cn(
         "relative flex min-h-0 min-w-0 shrink-0 bg-background",
-        resizable ? "border-l border-border/60" : "flex-1",
+        resizable
+          ? compact
+            ? "border-r border-border/60"
+            : "border-l border-border/60"
+          : "flex-1",
       )}
       style={
         resizable
@@ -80,6 +87,7 @@ export function FileExplorerPane({
       {resizable ? (
         <RightPanelResizeHandle
           handlers={handlers}
+          {...(compact ? { className: "left-auto right-0" } : {})}
           label={resizeLabel ?? gt`Resize file explorer`}
           tabIndex={0}
           aria-valuenow={width}

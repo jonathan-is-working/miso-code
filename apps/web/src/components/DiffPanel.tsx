@@ -22,6 +22,7 @@ import {
   FolderTreeIcon,
   PilcrowIcon,
   Rows3Icon,
+  SlidersHorizontalIcon,
   TextWrapIcon,
   ChevronRightIcon,
   ChevronsDownUpIcon,
@@ -32,7 +33,11 @@ import { memo, type MouseEvent, useContext, useEffect, useRef, useState } from "
 import { useCodeViewFileReveal } from "./diffs/useCodeViewFileReveal";
 import { useCodeViewScrollRestore } from "./diffs/useCodeViewScrollRestore";
 import { useFilesystemReadAccess } from "~/state/filesystem";
+import { summarizeChangedFiles } from "@t3tools/shared/changedFileKind";
+import { useCompactWebUi } from "../hooks/useCompactWebUi";
 import { useOpenInPreferredEditor } from "../editorPreferences";
+import { ChangeBreakdownGrid } from "./pullRequest/ChangeBreakdownGrid";
+import { Popover, PopoverPopup, PopoverTrigger } from "./ui/popover";
 import { useFileContextMenuHandler } from "../fileContextMenu";
 import { type DraftId, useComposerDraftStore } from "../composerDraftStore";
 import {
@@ -301,14 +306,16 @@ export default function DiffPanel({
     timestampFormat: settings.timestampFormat,
     wordWrap: settings.wordWrap,
   }));
-  const diffLayout = settings.diffLayout;
+  const compactWebUi = useCompactWebUi();
+  const [diffLayoutOverride, setDiffLayoutOverride] = useState<"stacked" | "split" | null>(null);
+  const diffLayout = diffLayoutOverride ?? (compactWebUi ? "split" : settings.diffLayout);
   const [wordWrapOverride, setWordWrapOverride] = useState<boolean | null>(null);
   const wordWrap = wordWrapOverride ?? settings.wordWrap;
   const diffIgnoreWhitespace =
     useDiffPanelSessionStore((state) => state.ignoreWhitespace) ?? settings.diffIgnoreWhitespace;
   const [fileTreeOpen, setFileTreeOpen] = useLocalStorage(
     DIFF_FILE_TREE_STORAGE_KEY,
-    false,
+    compactWebUi,
     Schema.Boolean,
   );
   const [hideTestFiles, setHideTestFiles] = useHideTestFiles();
@@ -1822,12 +1829,44 @@ export default function DiffPanel({
       >
         {codeViewFiles.length > 0 || (isGitSelection && selectedGitSource?.files?.length) ? (
           <span className={cn("contents", narrowHeaderHidden)}>
-            <DiffStatLabel
-              additions={diffLineStat.additions}
-              deletions={diffLineStat.deletions}
-              className="mr-1 text-2xs"
-              layout="inline"
-            />
+            {selectedGitSource?.files?.length ? (
+              <Popover>
+                <PopoverTrigger
+                  render={
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="xs"
+                      aria-label={gt`Diff breakdown`}
+                    />
+                  }
+                >
+                  <DiffStatLabel
+                    additions={diffLineStat.additions}
+                    deletions={diffLineStat.deletions}
+                    className="text-2xs"
+                    layout="inline"
+                  />
+                </PopoverTrigger>
+                <PopoverPopup align="end" sideOffset={6} className="w-auto">
+                  <ChangeBreakdownGrid
+                    breakdown={summarizeChangedFiles(selectedGitSource.files)}
+                    total={{
+                      additions: diffLineStat.additions,
+                      deletions: diffLineStat.deletions,
+                    }}
+                    formatCount={(count) => new Intl.NumberFormat().format(count)}
+                  />
+                </PopoverPopup>
+              </Popover>
+            ) : (
+              <DiffStatLabel
+                additions={diffLineStat.additions}
+                deletions={diffLineStat.deletions}
+                className="mr-1 text-2xs"
+                layout="inline"
+              />
+            )}
           </span>
         ) : null}
         {canRefreshGitDiff && (
@@ -1866,102 +1905,198 @@ export default function DiffPanel({
             )}
           </SharedTooltipTrigger>
         )}
-        <span className={cn("contents", narrowHeaderHidden)}>
-          <ToggleGroup
-            aria-label={gt`Diff layout`}
-            className="shrink-0"
-            variant="segmented"
-            value={[diffLayout]}
-            onValueChange={(value) => {
-              const next = value[0];
-              if (next === "stacked" || next === "split") {
-                updateClientSettings({ diffLayout: next });
+        {compactWebUi ? (
+          <Popover>
+            <PopoverTrigger
+              render={
+                <Button
+                  type="button"
+                  size="icon-sm"
+                  variant="ghost"
+                  aria-label={gt`Diff options`}
+                />
               }
-            }}
-          >
-            <Toggle aria-label={gt`Stacked diff view`} value="stacked">
-              <Rows3Icon className="size-3.5" />
-            </Toggle>
-            <Toggle aria-label={gt`Split diff view`} value="split">
-              <Columns2Icon className="size-3.5" />
-            </Toggle>
-          </ToggleGroup>
-        </span>
-        <SharedTooltipTrigger
-          render={
-            <Toggle
-              aria-label={wordWrap ? gt`Disable diff line wrapping` : gt`Enable diff line wrapping`}
-              variant="ghost"
-              size="sm"
-              pressed={wordWrap}
-              onPressedChange={(pressed) => {
-                setWordWrapOverride(Boolean(pressed));
-              }}
-            />
-          }
-          label={wordWrap ? gt`Disable line wrapping` : gt`Enable line wrapping`}
-        >
-          <TextWrapIcon className="size-3.5" />
-        </SharedTooltipTrigger>
-        <SharedTooltipTrigger
-          render={
-            <Toggle
-              aria-label={
+            >
+              <SlidersHorizontalIcon className="size-3.5" />
+            </PopoverTrigger>
+            <PopoverPopup align="end" sideOffset={6} className="w-auto">
+              <div className="flex items-center gap-1">
+                <ToggleGroup
+                  aria-label={gt`Diff layout`}
+                  className="shrink-0"
+                  variant="segmented"
+                  value={[diffLayout]}
+                  onValueChange={(value) => {
+                    const next = value[0];
+                    if (next === "stacked" || next === "split") {
+                      setDiffLayoutOverride(next);
+                      updateClientSettings({ diffLayout: next });
+                    }
+                  }}
+                >
+                  <Toggle aria-label={gt`Stacked diff view`} value="stacked">
+                    <Rows3Icon className="size-3.5" />
+                  </Toggle>
+                  <Toggle aria-label={gt`Split diff view`} value="split">
+                    <Columns2Icon className="size-3.5" />
+                  </Toggle>
+                </ToggleGroup>
+                <Toggle
+                  aria-label={
+                    wordWrap ? gt`Disable diff line wrapping` : gt`Enable diff line wrapping`
+                  }
+                  variant="ghost"
+                  size="sm"
+                  pressed={wordWrap}
+                  onPressedChange={(pressed) => {
+                    setWordWrapOverride(Boolean(pressed));
+                  }}
+                >
+                  <TextWrapIcon className="size-3.5" />
+                </Toggle>
+                <Toggle
+                  aria-label={
+                    diffIgnoreWhitespace ? gt`Show whitespace changes` : gt`Hide whitespace changes`
+                  }
+                  variant="ghost"
+                  size="sm"
+                  pressed={diffIgnoreWhitespace}
+                  onPressedChange={(pressed) => {
+                    useDiffPanelSessionStore.getState().setIgnoreWhitespace(Boolean(pressed));
+                  }}
+                >
+                  <PilcrowIcon className="size-3.5" />
+                </Toggle>
+                {testFileCount > 0 ? (
+                  <Toggle
+                    aria-label={gt`Hide test files`}
+                    variant="ghost"
+                    size="sm"
+                    pressed={hideTestFiles}
+                    onPressedChange={(pressed) => setHideTestFiles(Boolean(pressed))}
+                  >
+                    <FlaskConicalOffIcon className="size-3.5" />
+                  </Toggle>
+                ) : null}
+                {shownFileKeys.length > 0 ? (
+                  <Toggle
+                    aria-label={fileTreeOpen ? gt`Hide file tree` : gt`Show file tree`}
+                    variant="ghost"
+                    size="sm"
+                    pressed={fileTreeOpen}
+                    onPressedChange={(pressed) => setFileTreeOpen(Boolean(pressed))}
+                  >
+                    <FolderTreeIcon className="size-3.5" />
+                  </Toggle>
+                ) : null}
+              </div>
+            </PopoverPopup>
+          </Popover>
+        ) : (
+          <>
+            <span className={cn("contents", narrowHeaderHidden)}>
+              <ToggleGroup
+                aria-label={gt`Diff layout`}
+                className="shrink-0"
+                variant="segmented"
+                value={[diffLayout]}
+                onValueChange={(value) => {
+                  const next = value[0];
+                  if (next === "stacked" || next === "split") {
+                    setDiffLayoutOverride(next);
+                    updateClientSettings({ diffLayout: next });
+                  }
+                }}
+              >
+                <Toggle aria-label={gt`Stacked diff view`} value="stacked">
+                  <Rows3Icon className="size-3.5" />
+                </Toggle>
+                <Toggle aria-label={gt`Split diff view`} value="split">
+                  <Columns2Icon className="size-3.5" />
+                </Toggle>
+              </ToggleGroup>
+            </span>
+            <SharedTooltipTrigger
+              render={
+                <Toggle
+                  aria-label={
+                    wordWrap ? gt`Disable diff line wrapping` : gt`Enable diff line wrapping`
+                  }
+                  variant="ghost"
+                  size="sm"
+                  pressed={wordWrap}
+                  onPressedChange={(pressed) => {
+                    setWordWrapOverride(Boolean(pressed));
+                  }}
+                />
+              }
+              label={wordWrap ? gt`Disable line wrapping` : gt`Enable line wrapping`}
+            >
+              <TextWrapIcon className="size-3.5" />
+            </SharedTooltipTrigger>
+            <SharedTooltipTrigger
+              render={
+                <Toggle
+                  aria-label={
+                    diffIgnoreWhitespace ? gt`Show whitespace changes` : gt`Hide whitespace changes`
+                  }
+                  variant="ghost"
+                  size="sm"
+                  pressed={diffIgnoreWhitespace}
+                  onPressedChange={(pressed) => {
+                    useDiffPanelSessionStore.getState().setIgnoreWhitespace(Boolean(pressed));
+                  }}
+                />
+              }
+              label={
                 diffIgnoreWhitespace ? gt`Show whitespace changes` : gt`Hide whitespace changes`
               }
-              variant="ghost"
-              size="sm"
-              pressed={diffIgnoreWhitespace}
-              onPressedChange={(pressed) => {
-                useDiffPanelSessionStore.getState().setIgnoreWhitespace(Boolean(pressed));
-              }}
-            />
-          }
-          label={diffIgnoreWhitespace ? gt`Show whitespace changes` : gt`Hide whitespace changes`}
-        >
-          <PilcrowIcon className="size-3.5" />
-        </SharedTooltipTrigger>
-        {testFileCount > 0 && (
-          <SharedTooltipTrigger
-            render={
-              <Toggle
-                aria-label={gt`Hide test files`}
-                variant="ghost"
-                size="sm"
-                pressed={hideTestFiles}
-                onPressedChange={(pressed) => setHideTestFiles(Boolean(pressed))}
-              />
-            }
-            label={
-              hideTestFiles
-                ? gt`${plural(
-                    { count: testFileCount },
-                    {
-                      one: part`Show ${{ count: testFileCount }} hidden test file`,
-                      other: part`Show ${{ count: testFileCount }} hidden test files`,
-                    },
-                  )}`
-                : gt`Hide test files`
-            }
-          >
-            <FlaskConicalOffIcon className="size-3.5" />
-          </SharedTooltipTrigger>
-        )}
-        {shownFileKeys.length > 0 && (
-          <SharedTooltipTrigger
-            render={
-              <Toggle
-                aria-label={fileTreeOpen ? gt`Hide file tree` : gt`Show file tree`}
-                variant="ghost"
-                size="sm"
-                pressed={fileTreeOpen}
-                onPressedChange={(pressed) => setFileTreeOpen(Boolean(pressed))}
-              />
-            }
-            label={fileTreeOpen ? gt`Hide file tree` : gt`Show file tree`}
-          >
-            <FolderTreeIcon className="size-3.5" />
-          </SharedTooltipTrigger>
+            >
+              <PilcrowIcon className="size-3.5" />
+            </SharedTooltipTrigger>
+            {testFileCount > 0 && (
+              <SharedTooltipTrigger
+                render={
+                  <Toggle
+                    aria-label={gt`Hide test files`}
+                    variant="ghost"
+                    size="sm"
+                    pressed={hideTestFiles}
+                    onPressedChange={(pressed) => setHideTestFiles(Boolean(pressed))}
+                  />
+                }
+                label={
+                  hideTestFiles
+                    ? gt`${plural(
+                        { count: testFileCount },
+                        {
+                          one: part`Show ${{ count: testFileCount }} hidden test file`,
+                          other: part`Show ${{ count: testFileCount }} hidden test files`,
+                        },
+                      )}`
+                    : gt`Hide test files`
+                }
+              >
+                <FlaskConicalOffIcon className="size-3.5" />
+              </SharedTooltipTrigger>
+            )}
+            {shownFileKeys.length > 0 && (
+              <SharedTooltipTrigger
+                render={
+                  <Toggle
+                    aria-label={fileTreeOpen ? gt`Hide file tree` : gt`Show file tree`}
+                    variant="ghost"
+                    size="sm"
+                    pressed={fileTreeOpen}
+                    onPressedChange={(pressed) => setFileTreeOpen(Boolean(pressed))}
+                  />
+                }
+                label={fileTreeOpen ? gt`Hide file tree` : gt`Show file tree`}
+              >
+                <FolderTreeIcon className="size-3.5" />
+              </SharedTooltipTrigger>
+            )}
+          </>
         )}
       </div>
     </>
@@ -2065,7 +2200,12 @@ export default function DiffPanel({
             ) : (lazySource || renderablePatch?.kind === "files") && !workerPoolReady ? (
               <DiffPanelLoadingState label={selectedPatchLoadingLabel} />
             ) : lazySource || renderablePatch?.kind === "files" ? (
-              <div className="flex min-h-0 flex-1 overflow-hidden">
+              <div
+                className={cn(
+                  "flex min-h-0 flex-1 overflow-hidden",
+                  compactWebUi && "flex-row-reverse",
+                )}
+              >
                 <div
                   className="min-h-0 min-w-0 flex-1"
                   aria-keyshortcuts="Space Shift+Space"
@@ -2166,6 +2306,7 @@ export default function DiffPanel({
                     }}
                     options={{
                       diffStyle: diffLayout === "split" ? "split" : "unified",
+                      diffIndicators: "classic",
                       lineDiffType: "none",
                       overflow: wordWrap ? "wrap" : "scroll",
                       theme: diffThemeName,

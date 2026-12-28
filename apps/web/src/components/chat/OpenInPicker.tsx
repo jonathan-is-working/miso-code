@@ -8,6 +8,7 @@ import { memo, use, useRef, useState } from "react";
 import { BackgroundThreadContext } from "./backgroundThread";
 import type { FileManagerAction } from "./OpenInPicker.logic";
 import { OPEN_FAVORITE_EDITOR_ATTRIBUTE } from "./OpenInPickerShortcut";
+import { useCompactWebUi } from "../../hooks/useCompactWebUi";
 import { usePreferredEditor } from "../../editorPreferences";
 import { editorLabelForPlatform } from "../../editorLabels";
 import type { MessageResolver } from "../../i18n/messages";
@@ -40,6 +41,8 @@ import { readEnvironmentScope, useEnvironmentScope } from "~/state/session";
 import { useComposerMenuState } from "./useComposerMenuState";
 
 type OpenInOption = EditorIconOption & { label: string };
+
+const HIDDEN_EDITORS = new Set<EditorId>(["vscode", "vscode-insiders", "antigravity"]);
 
 const resolveOpenInOptions = (
   platform: string,
@@ -99,7 +102,11 @@ export const OpenInPicker = memo(function OpenInPicker({
     (catalog) => catalog.entries.get(environmentId)?.target.label ?? null,
   );
   // Remote editors run on the viewing machine; only desktop can probe that PATH.
-  const effectiveEditors = remote.mode === "local-exec" ? availableEditors : remoteCapableEditors;
+  const compactWebUi = useCompactWebUi();
+  const baseEditors = remote.mode === "local-exec" ? availableEditors : remoteCapableEditors;
+  const effectiveEditors = compactWebUi
+    ? baseEditors.filter((editor) => !HIDDEN_EDITORS.has(editor))
+    : baseEditors;
   const [preferredEditor, setPreferredEditor] = usePreferredEditor(effectiveEditors);
   const isEditorUnavailable = (editor: EditorId | null) =>
     editor === "file-manager" && fileManagerAction === "unavailable";

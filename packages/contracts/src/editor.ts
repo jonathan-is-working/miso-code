@@ -16,6 +16,13 @@ type EditorDefinition = {
 
 export const EDITORS = [
   {
+    id: "nvim",
+    label: "Neovim (Kitty)",
+    commands: ["kitty"],
+    baseArgs: ["-e", "nvim"],
+    launchStyle: "direct-path",
+  },
+  {
     id: "cursor",
     label: "Cursor",
     commands: ["cursor"],

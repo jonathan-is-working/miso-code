@@ -1,3 +1,5 @@
+import katex from "katex";
+import "katex/dist/katex.min.css";
 import { projectPanelPath } from "@t3tools/client-runtime/project-entry-path";
 import type { ProviderMentionSkill } from "@t3tools/client-runtime/providerSkills";
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
@@ -1512,6 +1514,30 @@ const CHAT_MARKDOWN_COMPONENTS = {
   h4: markdownHeadingRenderer(4),
   h5: markdownHeadingRenderer(5),
   h6: markdownHeadingRenderer(6),
+  svg: function MarkdownMathSvg({ node: _node, children, ...props }) {
+    const tex = props.role === "img" ? props["aria-label"] : undefined;
+    if (typeof tex === "string" && tex.trim().length > 0) {
+      const displayMode = props.style?.display === "block";
+      const html = katex.renderToString(tex, {
+        displayMode,
+        throwOnError: false,
+        strict: false,
+      });
+      return (
+        <span
+          role="img"
+          aria-label={tex}
+          className={
+            displayMode
+              ? "my-3 block overflow-x-auto text-center text-foreground"
+              : "inline-block align-baseline text-foreground"
+          }
+          dangerouslySetInnerHTML={{ __html: html }}
+        />
+      );
+    }
+    return <svg {...props}>{children}</svg>;
+  },
   div: function MarkdownDiv({ node, children, ...props }) {
     const { onUseArtifactTemplate } = use(ChatMarkdownRendererContext);
     const artifactTemplate = artifactTemplateFromHastProperties(node?.properties);
@@ -2527,6 +2553,8 @@ function markdownIslandOptions(state: ChatMarkdownComponentState): MarkdownIslan
         case "details":
         case "table":
           return true;
+        case "svg":
+          return node.properties.role === "img" && typeof node.properties.ariaLabel === "string";
         case "blockquote":
           return GITHUB_ALERT_PRESENTATIONS[String(node.properties.dataAlert ?? "")] !== undefined;
         case "div":

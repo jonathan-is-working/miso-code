@@ -1,5 +1,5 @@
 import type { EditorId } from "@t3tools/contracts/editor";
-import { FolderClosedIcon } from "lucide-react";
+import { FolderClosedIcon, TerminalIcon } from "lucide-react";
 
 import { isMacPlatform, isWindowsPlatform } from "~/lib/utils";
 import {
@@ -40,6 +40,11 @@ export interface EditorIconOption {
 /** Editor logos in picker order. */
 export function editorIconOptions(platform: string): ReadonlyArray<EditorIconOption> {
   return [
+    {
+      Icon: TerminalIcon,
+      value: "nvim",
+      kind: "generic",
+    },
     {
       Icon: CursorIcon,
       value: "cursor",
