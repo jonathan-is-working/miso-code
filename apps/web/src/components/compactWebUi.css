@@ -17,7 +17,7 @@
 }
 
 html[data-compact-web-ui] {
-  --workspace-topbar-height: 56px;
+  --workspace-topbar-height: 44px;
   --chat-content-max-width: 760px;
   --compact-panel: var(--sidebar, var(--card));
   --compact-canvas: var(--background);
@@ -219,16 +219,6 @@ html[data-compact-web-ui]
   [data-right-panel-tabbar][data-active-surface-kind="files"]
   [data-active-tab] {
   display: none;
-}
-
-html[data-compact-web-ui] [data-right-panel-tabbar] {
-  padding-inline-start: 10.5rem;
-}
-
-html[data-compact-web-ui]
-  :has(> [data-chat-column]):not(:has([data-right-panel-tabbar]))
-  [data-chat-header] {
-  padding-inline-start: 10.5rem;
 }
 
 html[data-compact-web-ui] :has(> [data-chat-column]) {

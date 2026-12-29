@@ -228,6 +228,9 @@ import { type LegendListRef } from "@legendapp/list/react";
 import { useThreadChatGitStatus, useWorkspaceVisit } from "../hooks/useWorkspaceRevision";
 import { DEFAULT_INTERACTION_MODE, type ChatMessage } from "../types";
 import { isCommandPaletteOpen } from "../commandPaletteBus";
+import { ChevronRightIcon, FolderIcon } from "lucide-react";
+import { renderExplicitProjectIcon } from "./ProjectFavicon";
+import { useSidebar } from "./ui/sidebar";
 import { useCompactWebUi } from "../hooks/useCompactWebUi";
 import { useTheme } from "../hooks/useTheme";
 import { copyActiveReference } from "../lib/copyThreadReference";
@@ -625,6 +628,7 @@ const selectShellWorktreePath = (shell: EnvironmentThreadShell | null) =>
 export default function ChatView(props: ChatViewProps) {
   const gt = useGT();
   const compactWebUi = useCompactWebUi();
+  const { isMobile: sidebarIsMobile } = useSidebar();
   const messages = useMessages();
   const {
     environmentId,
@@ -4176,18 +4180,19 @@ export default function ChatView(props: ChatViewProps) {
     />
   );
   const threadPanelHeaderControl = <ThreadPanelHeaderControl {...panelToggleControlProps} />;
-  const panelLayoutControls = (
-    <WorkspaceTitlebarControls
-      showMaximizeControl={!shouldUsePlanSidebarSheet}
-      rightPanelOpen={rightPanelOpen}
-      animationsActive={panelAnimationsActive}
-      maximized={rightPanelMaximized}
-      onToggleMaximized={toggleRightPanelMaximizedStable}
-      maximizeShortcutLabel={rightPanelMaximizeShortcutLabel}
-    >
-      {panelToggleControls}
-    </WorkspaceTitlebarControls>
-  );
+  const panelLayoutControls =
+    compactWebUi && !sidebarIsMobile ? null : (
+      <WorkspaceTitlebarControls
+        showMaximizeControl={!shouldUsePlanSidebarSheet}
+        rightPanelOpen={rightPanelOpen}
+        animationsActive={panelAnimationsActive}
+        maximized={rightPanelMaximized}
+        onToggleMaximized={toggleRightPanelMaximizedStable}
+        maximizeShortcutLabel={rightPanelMaximizeShortcutLabel}
+      >
+        {panelToggleControls}
+      </WorkspaceTitlebarControls>
+    );
   const workspaceFileDropHandlers = makeWorkspaceFileDropHandlers({
     setDragActive: setIsWorkspaceFileDragActive,
     addFiles: addDroppedFilesToComposer,
@@ -4258,8 +4263,24 @@ export default function ChatView(props: ChatViewProps) {
                 className="flex min-w-0 flex-1 items-center gap-2 text-sm"
                 data-compact-chat-header
               >
+                {activeProject ? (
+                  <>
+                    <span className="flex min-w-0 shrink items-center gap-1.5 text-muted-foreground">
+                      {renderExplicitProjectIcon(activeProject.projectIcon, "size-4 shrink-0") ?? (
+                        <FolderIcon aria-hidden className="size-4 shrink-0" />
+                      )}
+                      <span className="truncate" dir="auto">
+                        {activeProject.title}
+                      </span>
+                    </span>
+                    <ChevronRightIcon
+                      aria-hidden
+                      className="size-3.5 shrink-0 text-muted-foreground"
+                    />
+                  </>
+                ) : null}
                 <span className="truncate font-medium" dir="auto">
-                  {activeProject?.title ?? activeThread.title}
+                  {activeThread.title}
                 </span>
                 {activeThreadBranch ? (
                   <span className="truncate text-muted-foreground" dir="auto">

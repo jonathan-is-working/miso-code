@@ -51,7 +51,7 @@ interface ProjectFaviconProps {
   readonly defer?: boolean | undefined;
 }
 
-function renderExplicitProjectIcon(
+export function renderExplicitProjectIcon(
   icon: ProjectIconOverride | null | undefined,
   className?: string,
 ): ReactNode | null {
