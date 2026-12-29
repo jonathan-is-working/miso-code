@@ -10,6 +10,7 @@ import {
   applyBlocker,
   DATA,
   git,
+  isRunning,
   readState,
   REPO,
   run,
@@ -126,7 +127,7 @@ function apply() {
   NodeFS.rmSync(PREVIOUS_DIST, { recursive: true, force: true });
   git(REPO, "update-ref", "refs/miso/before-update", state.base);
   // Written before the first change, so a crash from here on is undone at the next start.
-  const applying = { ...state, status: "applying", backup: backUpDatabase() };
+  const applying = { ...state, status: "applying", pid: process.pid, backup: backUpDatabase() };
   writeState(applying);
   git(REPO, "merge", "--ff-only", "--quiet", state.commit);
   install();
@@ -168,7 +169,17 @@ async function stop({ server, exit }) {
   clearTimeout(timer);
 }
 
+// Other commands (`t3 pair`, an agent's calls) run beside a server, so they must leave its update alone.
+const serves =
+  !args.some((arg) => ["--help", "-h", "--version", "-v"].includes(arg)) &&
+  (args.length === 0 || args[0].startsWith("-") || ["serve", "start"].includes(args[0]));
+if (!serves) process.exit(await start().exit);
+
 const interrupted = readState();
+if (interrupted.status === "applying" && isRunning(interrupted.pid)) {
+  say("An update is being installed. Try again in a minute.");
+  process.exit(1);
+}
 if (interrupted.status === "applying") {
   undo(interrupted);
   fail(interrupted, "The update was interrupted, so your previous version is back.");
