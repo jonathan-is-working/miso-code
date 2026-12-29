@@ -1908,7 +1908,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
         : outline
           ? "[contain-intrinsic-size:auto_--spacing(6)]"
           : recent
-            ? "[contain-intrinsic-size:auto_--spacing(13)]"
+            ? "[contain-intrinsic-size:auto_--spacing(9)]"
             : "[contain-intrinsic-size:auto_--spacing(9)]",
     );
     // Outline rows show no time, so the hover controls take their own room instead of covering
@@ -1987,7 +1987,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
                 multiline
                   ? "flex flex-col justify-center px-2.5 py-1.5"
                   : recent
-                    ? "flex min-h-13 items-start gap-2 px-2 py-2"
+                    ? "flex h-9 items-center gap-2 px-2"
                     : "flex h-9 items-center gap-2.5 px-2.5",
                 // Lines titles up with the folder name, past its chevron and icon.
                 outline ? "ps-3" : inFolder && "ps-9",
@@ -2022,31 +2022,34 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
               </span>
             )}
             {outline && shows("projectIcon") ? projectFavicon : null}
+            {!shows("time") && !outline ? (
+              // Title-only rows lead with the provider's logo.
+              <span
+                role="img"
+                aria-label={
+                  providerEntry?.displayName ?? thread.runtime?.providerName ?? modelInstanceId
+                }
+                className="relative flex size-4 shrink-0 items-center justify-center"
+              >
+                {providerEntry ? (
+                  <ProviderInstanceIcon
+                    driverKind={providerEntry.driverKind}
+                    displayName={providerEntry.displayName}
+                    accentColor={providerEntry.accentColor}
+                    acpRegistryAgentId={providerEntry.acpRegistryAgentId}
+                    acpRegistryIconUrl={providerEntry.acpRegistryIconUrl}
+                    showBadge={showInstanceBadge}
+                    badgePlacement="overlap"
+                    size="compact"
+                    iconClassName="size-4"
+                  />
+                ) : (
+                  <BotIcon aria-hidden className="size-4 text-secondary-label" />
+                )}
+              </span>
+            ) : null}
             {recent ? (
               <>
-                <span
-                  role="img"
-                  aria-label={
-                    providerEntry?.displayName ?? thread.runtime?.providerName ?? modelInstanceId
-                  }
-                  className="relative mt-0.5 flex size-4.5 shrink-0 items-center justify-center"
-                >
-                  {providerEntry ? (
-                    <ProviderInstanceIcon
-                      driverKind={providerEntry.driverKind}
-                      displayName={providerEntry.displayName}
-                      accentColor={providerEntry.accentColor}
-                      acpRegistryAgentId={providerEntry.acpRegistryAgentId}
-                      acpRegistryIconUrl={providerEntry.acpRegistryIconUrl}
-                      showBadge={showInstanceBadge}
-                      badgePlacement="overlap"
-                      size="compact"
-                      iconClassName="size-4.5"
-                    />
-                  ) : (
-                    <BotIcon aria-hidden className="size-4 text-secondary-label" />
-                  )}
-                </span>
                 <div className="grid min-w-0 flex-1 leading-snug">
                   {titleLineItems}
                   <div className="flex min-w-0 items-center gap-1.5">
@@ -2093,6 +2096,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
                 <span
                   className={cn(
                     "inline-flex justify-end tabular-nums text-secondary-label transition-opacity",
+                    recent && !topStatus && "opacity-0",
                     hoverControlRenders && "group-any-hover/sidebar-row:opacity-0",
                     // Snooze and Settle are wider than the time, so they take its place instead of
                     // covering the title. Hidden, it must not take their clicks.
@@ -2113,7 +2117,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
                       <AlarmClockIcon aria-hidden className="size-3" />
                       <SnoozeWakeLabel snoozedUntil={props.snoozedUntil} />
                     </span>
-                  ) : !recent && (inFolder || isWokeStatus) && topStatus ? (
+                  ) : (recent || inFolder || isWokeStatus) && topStatus ? (
                     // Folder rows have no status line, so the status takes the time slot.
                     // Outline rows keep the room for the title and show the icon alone.
                     <span
@@ -2123,7 +2127,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
                       )}
                     >
                       <TopStatusIcon icon={topStatus.icon} />
-                      {outline ? null : topStatus.label}
+                      {outline || !shows("time") ? null : topStatus.label}
                     </span>
                   ) : outline ? null : (
                     <span className="text-xs">

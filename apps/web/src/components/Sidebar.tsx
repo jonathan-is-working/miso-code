@@ -273,6 +273,7 @@ import {
   SidebarThreadGroup,
   useSidebarOutlines,
 } from "./sidebar/SidebarThreadGroup";
+import { SidebarProjectsSection } from "./sidebar/SidebarProjectsSection";
 import { SidebarChromeFooter, SidebarChromeHeader } from "./sidebar/SidebarChrome";
 import { isSidebarUtilityPage } from "./sidebar/mainAppLocation";
 import { onNavigationBlocked } from "../lib/navigationBlockers";
@@ -309,6 +310,7 @@ import {
 import {
   draftTerminalLabel,
   SidebarDraftBlock,
+  SidebarSectionHeading,
   useDraftTerminalLabels,
   useSidebarDrafts,
 } from "./sidebar/SidebarDraftBlock";
@@ -1583,6 +1585,27 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   const shownRecentThreads = recentThreads.slice(0, recentThreadLimit);
   if (activeRecentIndex >= recentThreadLimit)
     shownRecentThreads.push(recentThreads[activeRecentIndex]!);
+  const compactProjectGroups = (
+    scopedProjectGroups.length > 0 ? scopedProjectGroups : projectGroups
+  ).filter((group) => !group.archived && !group.isScratch);
+  const compactGroupKeyByProject = new Map<string, string>();
+  for (const group of compactProjectGroups) {
+    for (const member of group.memberProjects) {
+      compactGroupKeyByProject.set(`${member.environmentId}:${member.id}`, group.projectKey);
+    }
+  }
+  const compactThreadsByGroupKey = new Map<string, EnvironmentThreadShell[]>();
+  const compactLooseThreads: EnvironmentThreadShell[] = [];
+  for (const thread of shownRecentThreads) {
+    const groupKey = compactGroupKeyByProject.get(`${thread.environmentId}:${thread.projectId}`);
+    if (groupKey === undefined) {
+      compactLooseThreads.push(thread);
+      continue;
+    }
+    const list = compactThreadsByGroupKey.get(groupKey);
+    if (list) list.push(thread);
+    else compactThreadsByGroupKey.set(groupKey, [thread]);
+  }
   const orderedThreadKeys = compact ? shownRecentThreads.map(threadShellKey) : shelfThreadKeys;
   const threadByKey = compact
     ? new Map(shownRecentThreads.map((thread) => [threadShellKey(thread), thread] as const))
@@ -3799,6 +3822,16 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     projectGroups.length,
   );
   const handleNewThreadClick = (event?: ReactMouseEvent) => {
+    if (compact && !event?.shiftKey) {
+      // The top button starts at the machine's home folder; a project's own button starts in it.
+      const homeGroup = projectGroups.find(
+        (group) => !group.archived && /^\/(home|Users)\/[^/]+\/?$/.test(group.workspaceRoot),
+      );
+      if (homeGroup) {
+        startThreadInProjectFolder(homeGroup);
+        return;
+      }
+    }
     const scopedProjectRef = resolveScopedNewThreadProjectRef({
       shiftKey: event?.shiftKey ?? false,
       scopedProjectGroups:
@@ -4144,7 +4177,9 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                         section === "active" || section === "pinned" || section === "working";
                       const outline = compact ? undefined : outlines.get(threadKey);
                       const rowVariant = compact
-                        ? "recent"
+                        ? folderRow
+                          ? "folder"
+                          : "recent"
                         : outline
                           ? "outline"
                           : folderRow
@@ -4269,6 +4304,24 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                     const from =
                       isContextDrag || draggedOutline ? null : (dragState?.activeSection ?? null);
                     const items: ReactNode[] = [
+                      ...(compact
+                        ? [
+                            <SidebarProjectsSection
+                              key="projects-section"
+                              groups={compactProjectGroups}
+                              threadsByGroupKey={compactThreadsByGroupKey}
+                              renderThread={(thread) =>
+                                renderThreadRow(
+                                  thread,
+                                  sectionByThreadKey.get(threadShellKey(thread)) ?? "active",
+                                  `project:${thread.projectId}`,
+                                )
+                              }
+                              onNewThread={startThreadInProjectFolder}
+                              onAddProject={openAddProjectCommandPalette}
+                            />,
+                          ]
+                        : []),
                       <SidebarDraftBlock
                         key="draft-sessions"
                         draftIds={draftIds}
@@ -4280,13 +4333,21 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                         projectDisplayNameByKey={projectDisplayNameByKey}
                         routeDraftId={routeDraftIdForRows}
                         layout={rowLayout}
+                        simple={compact}
                         onNavigateToDraft={navigateToDraft}
                         onDraftContextMenu={handleDraftContextMenu}
                         onFileDropDraft={handleFileDrop}
                       />,
                     ];
                     if (compact) {
-                      for (const thread of shownRecentThreads) {
+                      if (compactLooseThreads.length > 0) {
+                        items.push(
+                          <SidebarSectionHeading key="recents-heading">
+                            <T>Chats</T>
+                          </SidebarSectionHeading>,
+                        );
+                      }
+                      for (const thread of compactLooseThreads) {
                         items.push(
                           renderThreadRow(
                             thread,
@@ -4294,7 +4355,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                           ),
                         );
                       }
-                      if (shownRecentThreads.length === 0 && !showEmptyState) {
+                      if (compactLooseThreads.length === 0 && !showEmptyState) {
                         items.push(
                           <li
                             key="recent-empty"

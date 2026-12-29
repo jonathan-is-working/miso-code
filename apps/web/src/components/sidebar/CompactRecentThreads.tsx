@@ -13,9 +13,11 @@ import type { SidebarProviderEntry } from "./SidebarThreadRow";
 import { resolveSidebarRowLayout } from "./sidebarRowLayout";
 
 export const COMPACT_RECENT_ROW_LAYOUT = resolveSidebarRowLayout({
-  top: ["title", "time"],
-  middle: ["projectName"],
+  top: ["title"],
+  middle: [],
   hidden: [
+    "time",
+    "projectName",
     "projectIcon",
     "agents",
     "environment",

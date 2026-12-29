@@ -13,6 +13,7 @@ import {
   type CSSProperties,
   type KeyboardEvent as ReactKeyboardEvent,
   type MouseEvent as ReactMouseEvent,
+  type ReactNode,
 } from "react";
 import type { EnvironmentProject } from "@t3tools/client-runtime/state/shell";
 import { useShallow } from "zustand/react/shallow";
@@ -131,6 +132,7 @@ const SidebarDraftRow = memo(function SidebarDraftRow(props: {
   project: ProjectFaviconProject | null;
   projectIconFallbacks: ReadonlyArray<ProjectFaviconProject>;
   projectDisplayName: string | null;
+  simple: boolean;
   isActive: boolean;
   jumpLabel: string | null;
   cardHeight: string;
@@ -218,6 +220,47 @@ const SidebarDraftRow = memo(function SidebarDraftRow(props: {
     event.stopPropagation();
     onDiscard(draftId);
   };
+  if (props.simple) {
+    return (
+      <li className="list-none">
+        <div
+          role="button"
+          tabIndex={0}
+          data-sidebar-row={`draft:${draftId}`}
+          aria-label={accessibility.label}
+          aria-current={accessibility.current}
+          data-testid="sidebar-draft-row"
+          className={cn(
+            "group/sidebar-row relative flex h-9 w-full cursor-pointer items-center gap-2 overflow-hidden rounded-md px-2 text-left text-sm text-sidebar-foreground outline-none select-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
+            props.isActive ? "bg-primary/25" : "bg-primary/10 hover:bg-primary/15",
+            isFileDragOver && "ring-1 ring-inset ring-primary/70",
+          )}
+          {...fileDropHandlers}
+          onClick={handleActivate}
+          onContextMenu={handleContextMenu}
+          onKeyDown={handleKeyDown}
+        >
+          <span className="min-w-0 flex-1 truncate" dir={markdownProseDirection(preview)}>
+            {preview}
+          </span>
+          <SharedTooltipTrigger
+            render={
+              <button
+                type="button"
+                aria-label={gt`Discard draft`}
+                onClick={handleDiscard}
+                className="pointer-events-none inline-flex shrink-0 cursor-pointer items-center rounded-md bg-transparent px-1 text-muted-foreground opacity-0 transition-opacity hover:text-foreground focus-visible:pointer-events-auto focus-visible:opacity-100 group-hover/sidebar-row:pointer-events-auto group-hover/sidebar-row:opacity-100"
+              >
+                <XIcon className="size-3" />
+              </button>
+            }
+            label={<T>Discard draft</T>}
+          />
+          {props.jumpLabel ? <JumpHintBadge label={props.jumpLabel} /> : null}
+        </div>
+      </li>
+    );
+  }
   return (
     <li className="list-none py-0.5">
       <div
@@ -354,6 +397,18 @@ export function useSidebarDrafts(
   return { draftIds, routeDraftComposer };
 }
 
+/** A quiet label above a group of rows, like ChatGPT's "Recents". */
+export function SidebarSectionHeading({ children }: { children: ReactNode }) {
+  return (
+    <li
+      role="presentation"
+      className="list-none px-2 pt-4 pb-1.5 text-sm font-medium text-sidebar-muted-foreground"
+    >
+      {children}
+    </li>
+  );
+}
+
 export const SidebarDraftBlock = memo(function SidebarDraftBlock(props: {
   draftIds: readonly DraftId[];
   routeDraftComposer: ComposerThreadDraftState | null;
@@ -364,6 +419,8 @@ export const SidebarDraftBlock = memo(function SidebarDraftBlock(props: {
   projectDisplayNameByKey: ReadonlyMap<string, string>;
   routeDraftId: string | null;
   layout: SidebarRowLayout;
+  /** Title-only rows under a "Drafts" heading. */
+  simple?: boolean;
   onNavigateToDraft: (draftId: DraftId) => void;
   onDraftContextMenu: (
     draftId: DraftId,
@@ -401,6 +458,11 @@ export const SidebarDraftBlock = memo(function SidebarDraftBlock(props: {
   const cardHeight = `${draftCardHeightRem(props.layout)}rem`;
   return (
     <>
+      {props.simple ? (
+        <SidebarSectionHeading key="drafts-heading">
+          <T>Drafts</T>
+        </SidebarSectionHeading>
+      ) : null}
       {drafts.map(({ composer, draftId, session }) => {
         const projectKey = `${session.environmentId}:${session.projectId}`;
         return (
@@ -417,6 +479,7 @@ export const SidebarDraftBlock = memo(function SidebarDraftBlock(props: {
               props.projectIconFallbacksByKey?.get(projectKey) ?? EMPTY_PROJECTS
             }
             projectDisplayName={props.projectDisplayNameByKey.get(projectKey) ?? null}
+            simple={props.simple === true}
             isActive={draftId === props.routeDraftId}
             jumpLabel={props.jumpLabelByDraftId?.get(draftId) ?? null}
             cardHeight={cardHeight}
@@ -427,11 +490,13 @@ export const SidebarDraftBlock = memo(function SidebarDraftBlock(props: {
           />
         );
       })}
-      <li
-        aria-hidden
-        data-testid="sidebar-draft-divider"
-        className="mx-2.5 my-1.5 h-px list-none bg-sidebar-border/60"
-      />
+      {props.simple ? null : (
+        <li
+          aria-hidden
+          data-testid="sidebar-draft-divider"
+          className="mx-2.5 my-1.5 h-px list-none bg-sidebar-border/60"
+        />
+      )}
     </>
   );
 });
