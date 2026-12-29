@@ -230,7 +230,7 @@ import { DEFAULT_INTERACTION_MODE, type ChatMessage } from "../types";
 import { isCommandPaletteOpen } from "../commandPaletteBus";
 import { ChevronRightIcon, FolderIcon } from "lucide-react";
 import { renderExplicitProjectIcon } from "./ProjectFavicon";
-import { useSidebar } from "./ui/sidebar";
+import { SIDEBAR_MOBILE_QUERY } from "./ui/sidebar";
 import { useCompactWebUi } from "../hooks/useCompactWebUi";
 import { useTheme } from "../hooks/useTheme";
 import { copyActiveReference } from "../lib/copyThreadReference";
@@ -628,7 +628,8 @@ const selectShellWorktreePath = (shell: EnvironmentThreadShell | null) =>
 export default function ChatView(props: ChatViewProps) {
   const gt = useGT();
   const compactWebUi = useCompactWebUi();
-  const { isMobile: sidebarIsMobile } = useSidebar();
+  // A pop-out has no SidebarProvider, so this reads the query itself.
+  const sidebarIsMobile = useMediaQuery(SIDEBAR_MOBILE_QUERY);
   const messages = useMessages();
   const {
     environmentId,
