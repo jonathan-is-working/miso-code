@@ -172,6 +172,7 @@ import { ComposerStashBadge } from "./ComposerStashBadge";
 import { ComposerStashMenu } from "./ComposerStashMenu";
 import { useComposerTriggerState } from "./useComposerTriggerState";
 import { useComposerMenuItems } from "./useComposerMenuItems";
+import { useCompactWebUi } from "../../hooks/useCompactWebUi";
 import { useComposerMultilinePrompt } from "./useComposerMultilinePrompt";
 import {
   type QueuedAttachmentContextBinding,
@@ -1466,6 +1467,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
   const [isComposerFocused, setIsComposerFocused] = useState(false);
   const [composerSubmissionError, setComposerSubmissionError] = useState<string | null>(null);
   const [composerMenuAnchor, setComposerMenuAnchor] = useState<HTMLDivElement | null>(null);
+  const compactWebUi = useCompactWebUi();
   const [hasWrappedPrompt, observeWrappedPrompt] = useComposerMultilinePrompt();
   const hasMultilinePrompt = prompt.includes("\n") || hasWrappedPrompt;
   // A pending question stays expanded: its card moves into the banner dock,
@@ -5070,6 +5072,21 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
     : shortcutLabelForCommand(keybindings, "thread.stop", {
         context: { composerEmpty: true, turnRunning: true },
       });
+  const isMisoPill =
+    compactWebUi &&
+    !isMobileViewport &&
+    !hasMultilinePrompt &&
+    prompt.length < 64 &&
+    keys.length === 0 &&
+    pendingUserInputs.length === 0 &&
+    !providerInputSubmissionError &&
+    !composerSubmissionError &&
+    !composerAttachmentMediaRow &&
+    !composerAttachmentFileList &&
+    (!queuedTiles || queuedTiles.length === 0) &&
+    speechInput.state.phase === "idle" &&
+    speechDownload === null &&
+    !speechInput.setup.open;
   const composerForm = (
     <form
       ref={composerFormRef}
@@ -5196,6 +5213,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
             ref={composerSurfaceRef}
             data-chat-composer-surface="true"
             data-chat-composer-mobile-collapsed={isComposerCollapsedMobile ? "true" : "false"}
+            data-miso-pill={isMisoPill ? "true" : undefined}
             className={cn(
               "rounded-2xl transition-[background-color] duration-200",
               "in-data-[thread-context-over]:bg-accent/45 in-data-[thread-context-over]:ring-1 in-data-[thread-context-over]:ring-inset in-data-[thread-context-over]:ring-primary/70",

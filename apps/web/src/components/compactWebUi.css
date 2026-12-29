@@ -65,6 +65,94 @@ html[data-compact-web-ui] [data-chat-composer-footer] button[type="submit"]:disa
   color: color-mix(in oklab, var(--compact-ink) 55%, transparent);
 }
 
+html[data-compact-web-ui] [data-slot="composer-shell"]:has([data-miso-pill="true"])::before,
+html[data-compact-web-ui] [data-slot="composer-host"]:has([data-miso-pill="true"]),
+html[data-compact-web-ui] [data-slot="composer-host"]:has([data-miso-pill="true"])::before,
+html[data-compact-web-ui] [data-chat-composer-main-surface="true"]:has(> [data-miso-pill="true"]),
+html[data-compact-web-ui] [data-chat-composer-surface="true"][data-miso-pill="true"] {
+  border-radius: 9999px !important;
+}
+
+html[data-compact-web-ui] [data-chat-composer-surface="true"][data-miso-pill="true"] {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 0.375rem;
+  min-height: 2.875rem;
+  padding: 0.3125rem 0.5rem;
+}
+
+html[data-compact-web-ui]
+  [data-chat-composer-surface="true"][data-miso-pill="true"]
+  [data-chat-composer-footer="true"] {
+  display: contents;
+}
+
+html[data-compact-web-ui]
+  [data-chat-composer-surface="true"][data-miso-pill="true"]
+  [data-chat-composer-footer="true"]
+  > :first-child:not([data-chat-composer-actions="right"]) {
+  order: 0;
+  margin-inline-end: 0;
+  flex: 0 0 auto;
+}
+
+html[data-compact-web-ui]
+  [data-chat-composer-surface="true"][data-miso-pill="true"]
+  [data-chat-composer-footer="true"]
+  > :first-child:not([data-chat-composer-actions="right"])
+  button {
+  width: 2rem;
+  height: 2rem;
+  border-radius: 9999px;
+  background: color-mix(in oklab, var(--foreground) 8%, transparent);
+}
+
+html[data-compact-web-ui]
+  [data-chat-composer-surface="true"][data-miso-pill="true"]
+  [data-chat-composer-footer="true"]
+  > :first-child:not([data-chat-composer-actions="right"])
+  button:hover {
+  background: color-mix(in oklab, var(--foreground) 14%, transparent);
+}
+
+html[data-compact-web-ui]
+  [data-chat-composer-surface="true"][data-miso-pill="true"]
+  [data-chat-composer-body="true"] {
+  order: 1;
+  flex: 1 1 0%;
+  min-width: 0;
+  padding: 0 0.25rem !important;
+}
+
+html[data-compact-web-ui]
+  [data-chat-composer-surface="true"][data-miso-pill="true"]
+  .composer-tiptap {
+  min-height: calc(1lh + 0.5rem) !important;
+}
+
+html[data-compact-web-ui]
+  [data-chat-composer-surface="true"][data-miso-pill="true"]
+  [data-chat-composer-actions="right"] {
+  order: 2;
+  flex: 0 1 auto;
+  gap: 0.375rem;
+}
+
+html[data-compact-web-ui]
+  [data-chat-composer-surface="true"][data-miso-pill="true"]
+  [data-chat-composer-footer-controls="true"] {
+  flex: 0 1 auto;
+}
+
+html[data-compact-web-ui]
+  [data-chat-composer-surface="true"][data-miso-pill="true"]
+  button[type="submit"] {
+  width: 2rem;
+  height: 2rem;
+  border-radius: 9999px;
+}
+
 @media (max-width: 640px) {
   html[data-compact-web-ui] [data-compact-recent-heading] {
     padding-inline-start: 0.25rem;
