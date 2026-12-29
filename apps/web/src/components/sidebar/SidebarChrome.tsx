@@ -1,4 +1,11 @@
-import { ArrowLeftIcon, ArrowRightIcon, ChartNoAxesColumnIcon, SettingsIcon } from "lucide-react";
+import {
+  ArrowLeftIcon,
+  ArrowRightIcon,
+  ChartNoAxesColumnIcon,
+  PanelLeftIcon,
+  SearchIcon,
+  SettingsIcon,
+} from "lucide-react";
 import type { ReactNode } from "react";
 import { T, useGT } from "gt-react";
 import { memo } from "react";
@@ -33,8 +40,13 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
   SidebarTrigger,
+  useSidebar,
   useSidebarMobile,
 } from "../ui/sidebar";
+import { APP_DISPLAY_NAME } from "../../branding";
+import { useCompactWebUi } from "../../hooks/useCompactWebUi";
+import { setSidebarSearchOpen } from "./sidebarSearchOpen";
+import { MisoPlantMark } from "./SidebarThreadHeader";
 import { readPullRequestListPreferences } from "../pullRequest/pullRequestListPreferences";
 import { readIssueListPreferences } from "../issue/issueListPreferences";
 import { IssueGlyph } from "../issue/issuePresentation";
@@ -97,9 +109,95 @@ export const SidebarChromeHeader = memo(function SidebarChromeHeader({
           </div>
         ) : null}
       </div>
+      <div className="relative z-10 hidden shrink-0 items-center md:flex">
+        <SidebarSearchButton onBackdrop={backdropVariant !== null} />
+        <SidebarCollapseButton onBackdrop={backdropVariant !== null} />
+      </div>
     </div>
   );
 });
+
+function useSidebarToggleLabel() {
+  const gt = useGT();
+  const keybindings = useAtomValue(primaryServerKeybindingsAtom);
+  const shortcutLabel = shortcutLabelForCommand(keybindings, "sidebar.toggle");
+  return shortcutLabel
+    ? gt`Toggle main sidebar (${{ shortcut: shortcutLabel }})`
+    : gt`Toggle main sidebar`;
+}
+
+/** Opens the thread search field below the header, as ChatGPT's magnifier does. */
+function SidebarSearchButton({ onBackdrop }: { onBackdrop: boolean }) {
+  const gt = useGT();
+  return (
+    <SharedTooltipTrigger
+      render={
+        <Button
+          aria-label={gt`Search threads`}
+          className="[-webkit-app-region:no-drag]"
+          onClick={() => {
+            setSidebarSearchOpen(true);
+          }}
+          size="icon-sm"
+          variant={onBackdrop ? "media-navigation" : "ghost"}
+        />
+      }
+      label={gt`Search threads`}
+      side="bottom"
+    >
+      <SearchIcon className="size-4" />
+    </SharedTooltipTrigger>
+  );
+}
+
+/** The collapse control at the sidebar's top right, as in ChatGPT. */
+function SidebarCollapseButton({ onBackdrop }: { onBackdrop: boolean }) {
+  const gt = useGT();
+  return (
+    <SharedTooltipTrigger
+      render={
+        <SidebarTrigger
+          variant={onBackdrop ? "media-navigation" : "ghost"}
+          className="relative top-auto translate-y-0"
+          aria-label={gt`Toggle main sidebar`}
+        />
+      }
+      label={useSidebarToggleLabel()}
+      side="bottom"
+    />
+  );
+}
+
+/** What stays visible once the sidebar collapses: the plant, which expands it on click. */
+export function SidebarCollapsedRail() {
+  const gt = useGT();
+  const { toggleSidebar } = useSidebar();
+  return (
+    <div
+      className="hidden shrink-0 flex-col items-center gap-1 group-data-[collapsible=icon]:flex"
+      data-sidebar-collapsed-rail=""
+    >
+      <div className="flex h-[var(--workspace-topbar-height)] items-center justify-center">
+        <SharedTooltipTrigger
+          render={
+            <Button
+              aria-label={gt`Toggle main sidebar`}
+              className="group/plant size-[var(--workspace-titlebar-control-size)]! [-webkit-app-region:no-drag]"
+              onClick={toggleSidebar}
+              size="icon"
+              variant="ghost"
+            />
+          }
+          label={useSidebarToggleLabel()}
+          side="right"
+        >
+          <MisoPlantMark className="size-5 group-hover/plant:hidden group-focus-visible/plant:hidden" />
+          <PanelLeftIcon className="hidden size-4 group-hover/plant:block group-focus-visible/plant:block" />
+        </SharedTooltipTrigger>
+      </div>
+    </div>
+  );
+}
 
 export function SidebarBrandWidthProbe({
   isElectron,
@@ -120,9 +218,10 @@ export function SidebarBrandWidthProbe({
       className="pointer-events-none invisible fixed top-0 left-0 flex w-max border-r border-transparent pr-3"
       ref={observeWidth}
     >
-      <div className="ml-[var(--workspace-titlebar-content-left)] flex gap-1">
+      <div className="ml-[var(--workspace-controls-left)] flex gap-1">
         <SidebarBrandMark onBackdrop={false} />
         {isElectron ? <div className="w-[calc(2*var(--workspace-titlebar-control-size))]" /> : null}
+        <div className="hidden w-[var(--workspace-titlebar-control-size)] md:block" />
       </div>
     </div>
   );
@@ -179,7 +278,7 @@ function SidebarBrand({ onBackdrop }: { onBackdrop: boolean }) {
     <Link
       aria-label={gt`T3 Code home`}
       className={cn(
-        "relative z-10 ml-[var(--workspace-titlebar-content-left)] hidden h-7 w-fit min-w-0 shrink-0 items-center overflow-hidden rounded-md outline-hidden ring-ring focus-visible:ring-2 focus-visible:ring-inset md:flex",
+        "relative z-10 ml-[var(--workspace-controls-left)] hidden h-7 w-fit min-w-0 shrink-0 items-center overflow-hidden rounded-md outline-hidden ring-ring focus-visible:ring-2 focus-visible:ring-inset md:flex",
         onBackdrop ? "text-white" : "text-foreground",
       )}
       onClick={(event) => {
@@ -196,6 +295,17 @@ function SidebarBrand({ onBackdrop }: { onBackdrop: boolean }) {
 }
 
 function SidebarBrandMark({ onBackdrop }: { onBackdrop: boolean }) {
+  const compact = useCompactWebUi();
+  if (compact) {
+    return (
+      <span className="inline-flex min-w-0 items-center gap-2">
+        <MisoPlantMark className="size-5 shrink-0" />
+        <span className="truncate font-mono text-base font-extrabold leading-none tracking-tight">
+          {APP_DISPLAY_NAME}
+        </span>
+      </span>
+    );
+  }
   return (
     <span className="inline-flex min-w-0 items-baseline gap-1 text-sm font-medium tracking-tight">
       <T3Wordmark aria-label="T3" className="h-[1cap] w-auto shrink-0" />

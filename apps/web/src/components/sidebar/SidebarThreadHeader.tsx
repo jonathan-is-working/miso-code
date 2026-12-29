@@ -6,6 +6,7 @@ import {
   type MouseEvent as ReactMouseEvent,
   type ReactNode,
   type RefObject,
+  useEffect,
   useState,
 } from "react";
 import { useStore } from "zustand";
@@ -14,6 +15,7 @@ import { cn } from "~/lib/utils";
 import { Button } from "../ui/button";
 import { SidebarInput, SidebarMenuButton } from "../ui/sidebar";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
+import { setSidebarSearchOpen, useSidebarSearchOpen } from "./sidebarSearchOpen";
 import { textDirection } from "~/textDirection";
 import {
   activeSearchResultIndex,
@@ -61,10 +63,15 @@ export function SidebarThreadHeader({
   onClearSearch,
 }: SidebarThreadHeaderProps) {
   const gt = useGT();
-  const [compactFiltersOpen, setCompactFiltersOpen] = useState(false);
   const newThreadLabel = newThreadShortcutLabel
     ? gt`New thread (${{ shortcut: newThreadShortcutLabel }})`
     : gt`New thread`;
+  const searchOpen = useSidebarSearchOpen();
+  const searchVisible = searchOpen || searchQuery !== "" || isSearching;
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- focuses the field the header magnifier just revealed
+  useEffect(() => {
+    if (searchOpen) searchInputRef.current?.focus();
+  }, [searchOpen, searchInputRef]);
   const search = (
     <>
       <SidebarSearchInput
@@ -96,85 +103,64 @@ export function SidebarThreadHeader({
     </>
   );
 
+  const searchField = (
+    <div
+      className={cn(
+        "flex h-8 min-w-0 flex-1 items-center gap-2 rounded-md px-2 py-1.5 text-sm font-medium text-sidebar-muted-foreground hover:bg-sidebar-row-hover hover:text-sidebar-foreground focus-within:bg-sidebar-row-hover focus-within:text-sidebar-foreground focus-within:ring-1 focus-within:ring-inset focus-within:ring-ring/70",
+        !searchVisible && "hidden",
+      )}
+      onBlur={(event) => {
+        if (event.currentTarget.contains(event.relatedTarget)) return;
+        if (searchQuery === "") setSidebarSearchOpen(false);
+      }}
+      onKeyDown={(event) => {
+        if (event.key === "Escape" && searchQuery === "") setSidebarSearchOpen(false);
+      }}
+    >
+      <SearchIcon className="size-4 shrink-0 text-(--sidebar-icon-color)" />
+      {search}
+    </div>
+  );
+  const newThreadRow = (
+    <SidebarHeaderIconButton
+      label={gt`New thread`}
+      tooltip={
+        showNewThreadInProjectHint ? (
+          <span className="flex flex-col gap-0.5">
+            <span>{newThreadLabel}</span>
+            <span className="text-muted-foreground">
+              {newThreadInProjectShortcutLabel
+                ? gt`New thread in current project: Shift+click (${{ shortcut: newThreadInProjectShortcutLabel }})`
+                : gt`New thread in current project: Shift+click`}
+            </span>
+          </span>
+        ) : (
+          newThreadLabel
+        )
+      }
+      className="h-8 w-auto flex-1 justify-start gap-2 px-2 text-sm font-medium"
+      disabled={newThreadDisabled}
+      onClick={onNewThread}
+    >
+      <SquarePenIcon />
+      <span>{gt`New chat`}</span>
+    </SidebarHeaderIconButton>
+  );
   if (compactProviderFilter !== undefined) {
     return (
       <div className="flex min-w-0 flex-col gap-2">
-        <div className="isolate flex items-center gap-1">
-          <div className="flex h-8 min-w-0 flex-1 items-center gap-2 rounded-md px-2 py-1.5 text-sm font-medium text-sidebar-muted-foreground hover:bg-sidebar-row-hover hover:text-sidebar-foreground focus-within:bg-sidebar-row-hover focus-within:text-sidebar-foreground focus-within:ring-1 focus-within:ring-inset focus-within:ring-ring/70">
-            <SearchIcon className="size-4 shrink-0 text-(--sidebar-icon-color)" />
-            {search}
-          </div>
-          <div className="flex shrink-0 items-center">
-            <SidebarHeaderIconButton
-              label={gt`Filters`}
-              aria-expanded={compactFiltersOpen}
-              aria-controls="compact-sidebar-filters"
-              onClick={() => setCompactFiltersOpen((open) => !open)}
-            >
-              <ListFilterIcon />
-            </SidebarHeaderIconButton>
-            <SidebarHeaderIconButton
-              label={gt`New thread`}
-              tooltip={
-                showNewThreadInProjectHint ? (
-                  <span className="flex flex-col gap-0.5">
-                    <span>{newThreadLabel}</span>
-                    <span className="text-muted-foreground">
-                      {newThreadInProjectShortcutLabel
-                        ? gt`New thread in current project: Shift+click (${{ shortcut: newThreadInProjectShortcutLabel }})`
-                        : gt`New thread in current project: Shift+click`}
-                    </span>
-                  </span>
-                ) : (
-                  newThreadLabel
-                )
-              }
-              disabled={newThreadDisabled}
-              onClick={onNewThread}
-            >
-              <SquarePenIcon />
-            </SidebarHeaderIconButton>
-          </div>
-        </div>
-        {compactFiltersOpen ? (
-          <div id="compact-sidebar-filters" className="grid grid-cols-2 gap-2">
-            {compactProviderFilter}
-            {projectScope}
-          </div>
-        ) : null}
+        {searchField}
+        <div className="isolate flex items-center gap-1">{newThreadRow}</div>
       </div>
     );
   }
 
   return (
-    <div className="isolate flex items-center gap-1">
-      <div className="flex h-8 min-w-0 flex-1 items-center gap-2 rounded-md px-2 py-1.5 text-sm font-medium text-sidebar-muted-foreground hover:bg-sidebar-row-hover hover:text-sidebar-foreground focus-within:bg-sidebar-row-hover focus-within:text-sidebar-foreground focus-within:ring-1 focus-within:ring-inset focus-within:ring-ring/70">
-        <SearchIcon className="size-4 shrink-0 text-(--sidebar-icon-color)" />
-        {search}
-      </div>
-      <div className="flex shrink-0 items-center">
-        {hasProjects ? projectScope : null}
-        <SidebarHeaderIconButton
-          label={gt`New thread`}
-          tooltip={
-            showNewThreadInProjectHint ? (
-              <span className="flex flex-col gap-0.5">
-                <span>{newThreadLabel}</span>
-                <span className="text-muted-foreground">
-                  {newThreadInProjectShortcutLabel
-                    ? gt`New thread in current project: Shift+click (${{ shortcut: newThreadInProjectShortcutLabel }})`
-                    : gt`New thread in current project: Shift+click`}
-                </span>
-              </span>
-            ) : (
-              newThreadLabel
-            )
-          }
-          disabled={newThreadDisabled}
-          onClick={onNewThread}
-        >
-          <SquarePenIcon />
-        </SidebarHeaderIconButton>
+    <div className="flex min-w-0 flex-col gap-2">
+      {searchField}
+      <div className="isolate flex items-center gap-1">
+        {newThreadRow}
+        <div className="flex shrink-0 items-center">{hasProjects ? projectScope : null}</div>
       </div>
     </div>
   );

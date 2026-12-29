@@ -10,6 +10,7 @@ import {
 } from "react";
 import { APP_DISPLAY_NAME } from "../branding";
 import { useCompactWebUi } from "../hooks/useCompactWebUi";
+import { useMediaQuery } from "../hooks/useMediaQuery";
 import { MisoPlantMark } from "./sidebar/SidebarThreadHeader";
 import { useLocation, useMatches, useRouter, type AnyRouter } from "@tanstack/react-router";
 
@@ -48,7 +49,7 @@ import { BackgroundThreadAnnouncer } from "./BackgroundThreadAnnouncer";
 import { HistorySwipeNavigation } from "./HistorySwipeNavigation";
 import { RecentThreadSwitcher } from "./recentThreads/RecentThreadSwitcher";
 import ThreadSidebar from "./Sidebar";
-import { SidebarBrandWidthProbe } from "./sidebar/SidebarChrome";
+import { SidebarBrandWidthProbe, SidebarCollapsedRail } from "./sidebar/SidebarChrome";
 import { isAppModalPage } from "./sidebar/mainAppLocation";
 import type { SidebarRouteReveal } from "./sidebar/routeReveal";
 import { useSidebarStageBackdropVariant } from "./SidebarStageBackdrop";
@@ -68,6 +69,7 @@ import {
   useMobileSidebarSheetMounted,
   useSidebar,
   useSidebarVisibility,
+  SIDEBAR_MOBILE_QUERY,
 } from "./ui/sidebar";
 import { appAtomRegistry } from "../rpc/atomRegistry";
 import { registerCommands, registerMenuAction } from "../shortcuts/dispatcher";
@@ -333,7 +335,7 @@ function SidebarControl({ showSidebar }: { readonly showSidebar: boolean }) {
   // Wrapped fills the window under the dialogs, where this control would sit on top of it.
   const wrappedOpen = useLocation({ select: (location) => location.pathname === "/wrapped" });
   const keybindings = useAtomValue(primaryServerKeybindingsAtom);
-  const { toggleSidebar } = useSidebar();
+  const { isMobile, toggleSidebar } = useSidebar();
   const mobileSidebarSheetMounted = useMobileSidebarSheetMounted();
   const isSidebarVisible = useSidebarVisibility();
   const environmentIdentificationMode = useEnvironmentIdentificationMode();
@@ -429,8 +431,9 @@ function SidebarControl({ showSidebar }: { readonly showSidebar: boolean }) {
         )}
         data-sidebar-control=""
       >
-        {!compact ? trigger : null}
-        {compact ? (
+        {/* Desktop keeps its toggle inside the sidebar: the header when open, the plant rail when collapsed. */}
+        {!compact && isMobile ? trigger : null}
+        {compact && isMobile ? (
           <div className="flex items-center gap-2 text-sidebar-foreground">
             <MisoPlantMark className="size-5 shrink-0" />
             <span className="font-mono text-base font-extrabold leading-none tracking-tight">
@@ -439,7 +442,7 @@ function SidebarControl({ showSidebar }: { readonly showSidebar: boolean }) {
           </div>
         ) : null}
       </div>
-      {compact && trigger ? (
+      {compact && isMobile && trigger ? (
         <div
           className={cn(
             "pointer-events-none fixed right-[var(--workspace-controls-right)] top-[var(--workspace-controls-top)] z-50 flex h-[var(--workspace-topbar-height)] items-center",
@@ -463,6 +466,7 @@ export function AppSidebarLayout({
 }) {
   const gt = useGT();
   const compact = useCompactWebUi();
+  const isMobileViewport = useMediaQuery(SIDEBAR_MOBILE_QUERY);
   const [sidebarRouteReveal] = useState<SidebarRouteReveal>(() => ({
     observedKey: null,
     pendingKey: null,
@@ -524,8 +528,8 @@ export function AppSidebarLayout({
           <>
             <SidebarBrandWidthProbe isElectron={isElectron} onWidthChange={setBrandWidth} />
             <Sidebar
-              side={compact ? "right" : "left"}
-              collapsible="offcanvas"
+              side={compact && isMobileViewport ? "right" : "left"}
+              collapsible="icon"
               data-app-sidebar=""
               {...sidebarArea}
               role="navigation"
@@ -543,6 +547,7 @@ export function AppSidebarLayout({
               style={windowControlsInsetStyle}
             >
               {threadSidebar}
+              <SidebarCollapsedRail />
               <SidebarRail onDoubleClick={resetSidebarWidth} />
             </Sidebar>
           </>
