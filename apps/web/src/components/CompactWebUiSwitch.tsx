@@ -3,7 +3,6 @@ import { TypeIcon } from "lucide-react";
 import { useGT } from "gt-react";
 
 import { useCompactWebUi } from "../hooks/useCompactWebUi";
-import { attachCompactVimController, type VimMode, type VimPane } from "./compactVimMode";
 import { Button } from "./ui/button";
 import { Menu, MenuCheckboxItem, MenuPopup, MenuTrigger } from "./ui/menu";
 import "./compactWebUi.css";
@@ -145,9 +144,6 @@ export function TuiFontSettingsControl() {
 export function CompactWebUiSwitch({ hidden }: { hidden: boolean }) {
   const enabled = useCompactWebUi();
   const [areas, setAreas] = useState(readFontAreas);
-  const [vimMode, setVimMode] = useState<VimMode>("NORMAL");
-  const [vimPane, setVimPane] = useState<VimPane>("CHAT");
-  const [vimNotice, setVimNotice] = useState<string | null>(null);
 
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- the document attribute scopes CSS across the chat and sidebar
   useLayoutEffect(() => {
@@ -165,15 +161,8 @@ export function CompactWebUiSwitch({ hidden }: { hidden: boolean }) {
     observer.observe(document.documentElement, {
       attributeFilter: ["class", "style", "data-theme-id", "data-compact-web-ui"],
     });
-    const detachVim = attachCompactVimController({
-      enabled,
-      onModeChange: setVimMode,
-      onPaneChange: setVimPane,
-      onNoticeChange: setVimNotice,
-    });
 
     return () => {
-      detachVim();
       window.removeEventListener(fontChangeEvent, handleFontChange);
       observer.disconnect();
       document.documentElement.removeAttribute("data-compact-web-ui");
@@ -183,28 +172,6 @@ export function CompactWebUiSwitch({ hidden }: { hidden: boolean }) {
     };
   }, [areas, enabled]);
 
-  if (hidden || window.desktopBridge || !enabled) return null;
-  return (
-    <div
-      aria-live="polite"
-      className="pointer-events-none fixed bottom-2 left-2 z-50 flex items-center overflow-hidden rounded-md border border-border bg-card font-mono text-2xs font-semibold shadow-sm select-none"
-      data-vim-statusline
-    >
-      <span
-        className={
-          vimMode === "INSERT" || vimMode === "VISUAL"
-            ? "bg-primary px-2 py-0.5 text-primary-foreground"
-            : "bg-secondary px-2 py-0.5 text-foreground"
-        }
-      >
-        {vimMode}
-      </span>
-      <span className="px-2 py-0.5 text-muted-foreground">{vimPane}</span>
-      {vimNotice ? (
-        <span className="border-l border-border px-2 py-0.5 text-primary" data-vim-notice>
-          {vimNotice}
-        </span>
-      ) : null}
-    </div>
-  );
+  void hidden;
+  return null;
 }
