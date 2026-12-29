@@ -4355,7 +4355,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                           ),
                         );
                       }
-                      if (compactLooseThreads.length === 0 && !showEmptyState) {
+                      if (shownRecentThreads.length === 0 && !showEmptyState) {
                         items.push(
                           <li
                             key="recent-empty"

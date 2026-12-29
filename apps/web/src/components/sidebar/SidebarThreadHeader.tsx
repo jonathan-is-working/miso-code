@@ -1,5 +1,5 @@
 import { useGT } from "gt-react";
-import { ListFilterIcon, SearchIcon, SquarePenIcon, XIcon } from "lucide-react";
+import { SearchIcon, SquarePenIcon, XIcon } from "lucide-react";
 import {
   type ComponentProps,
   type KeyboardEvent as ReactKeyboardEvent,
@@ -7,13 +7,12 @@ import {
   type ReactNode,
   type RefObject,
   useEffect,
-  useState,
 } from "react";
 import { useStore } from "zustand";
 
 import { cn } from "~/lib/utils";
 import { Button } from "../ui/button";
-import { SidebarInput, SidebarMenuButton } from "../ui/sidebar";
+import { SidebarInput, SidebarMenuButton, useSidebarMobile } from "../ui/sidebar";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 import { setSidebarSearchOpen, useSidebarSearchOpen } from "./sidebarSearchOpen";
 import { textDirection } from "~/textDirection";
@@ -67,7 +66,9 @@ export function SidebarThreadHeader({
     ? gt`New thread (${{ shortcut: newThreadShortcutLabel }})`
     : gt`New thread`;
   const searchOpen = useSidebarSearchOpen();
-  const searchVisible = searchOpen || searchQuery !== "" || isSearching;
+  const { isMobile } = useSidebarMobile();
+  // The mobile sheet has no header magnifier, so its field stays visible.
+  const searchVisible = isMobile || searchOpen || searchQuery !== "" || isSearching;
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- focuses the field the header magnifier just revealed
   useEffect(() => {
     if (searchOpen) searchInputRef.current?.focus();
@@ -138,7 +139,8 @@ export function SidebarThreadHeader({
           newThreadLabel
         )
       }
-      className="h-8 w-auto flex-1 justify-start gap-2 px-2 text-sm font-medium"
+      size="default"
+      className="h-8 w-auto flex-1"
       disabled={newThreadDisabled}
       onClick={onNewThread}
     >

@@ -134,7 +134,10 @@ function SidebarSearchButton({ onBackdrop }: { onBackdrop: boolean }) {
       render={
         <Button
           aria-label={gt`Search threads`}
-          className="[-webkit-app-region:no-drag]"
+          className={cn(
+            "[-webkit-app-region:no-drag]",
+            onBackdrop && "relative top-auto translate-y-0",
+          )}
           onClick={() => {
             setSidebarSearchOpen(true);
           }}

@@ -1,8 +1,9 @@
-import { FileTree, useFileTree } from "@pierre/trees/react";
 import { createRef } from "react";
 import { expect, it } from "vite-plus/test";
-import { userEvent } from "vite-plus/test/browser";
+import { page, userEvent } from "vite-plus/test/browser";
 import { createStore } from "zustand";
+
+import "~/index.css";
 
 import { render } from "../../test/render";
 import { setCompactWebUi } from "../hooks/useCompactWebUi";
@@ -11,6 +12,7 @@ import { scopeThreadRef } from "@t3tools/client-runtime/environment";
 import { selectThreadRightPanelState, useRightPanelStore } from "../rightPanelStore";
 import { CompactWebUiSwitch, TuiFontSettingsControl } from "./CompactWebUiSwitch";
 import { SidebarThreadHeader } from "./sidebar/SidebarThreadHeader";
+import { setSidebarSearchOpen } from "./sidebar/sidebarSearchOpen";
 import { SidebarProvider } from "./ui/sidebar";
 
 it("syncs compact web UI attributes and TUI font areas", async () => {
@@ -61,12 +63,13 @@ it("syncs compact web UI attributes and TUI font areas", async () => {
   }
 });
 
-it("renders the Miso header and classic search bar with collapsible filters in compact mode", async () => {
+it("reveals search on demand and keeps filters out of the compact header", async () => {
   const highlight = createStore(() => ({
     key: null as string | null,
     isKeyboard: false,
     scrollIntoView: false,
   }));
+  await page.viewport(1200, 800);
   await using screen = await render(
     <SidebarProvider>
       <SidebarThreadHeader
@@ -91,31 +94,17 @@ it("renders the Miso header and classic search bar with collapsible filters in c
     </SidebarProvider>,
   );
 
-  await expect.element(screen.getByText("Recent threads")).not.toBeInTheDocument();
-  await expect.element(screen.getByPlaceholder("Search")).toBeVisible();
+  const search = screen.getByPlaceholder("Search");
+  await expect.element(screen.getByText("New chat")).toBeVisible();
+  await expect.element(search).not.toBeVisible();
+  await expect.element(screen.getByText("Provider filter")).not.toBeInTheDocument();
+  await expect.element(screen.getByText("Project filter")).not.toBeInTheDocument();
 
-  const toggle = screen.getByRole("button", { name: "Filters" });
-  await expect.element(toggle).toHaveAttribute("aria-expanded", "false");
-  await expect
-    .element(screen.getByRole("button", { name: "Provider filter" }))
-    .not.toBeInTheDocument();
-  await expect
-    .element(screen.getByRole("button", { name: "Project filter" }))
-    .not.toBeInTheDocument();
-
-  await toggle.click();
-  await expect.element(toggle).toHaveAttribute("aria-expanded", "true");
-  await expect.element(screen.getByRole("button", { name: "Provider filter" })).toBeVisible();
-  await expect.element(screen.getByRole("button", { name: "Project filter" })).toBeVisible();
-
-  await toggle.click();
-  await expect.element(toggle).toHaveAttribute("aria-expanded", "false");
-
-  (toggle.element() as HTMLElement).focus();
-  await userEvent.keyboard("{Enter}");
-  await expect.element(toggle).toHaveAttribute("aria-expanded", "true");
-  await expect.element(screen.getByRole("button", { name: "Provider filter" })).toBeVisible();
-  await expect.element(screen.getByRole("button", { name: "Project filter" })).toBeVisible();
+  setSidebarSearchOpen(true);
+  await expect.element(search).toBeVisible();
+  await expect.element(search).toHaveFocus();
+  await userEvent.keyboard("{Escape}");
+  await expect.element(search).not.toBeVisible();
 });
 
 it("keeps the files tree surface open when opening and closing a file in compact mode", async () => {

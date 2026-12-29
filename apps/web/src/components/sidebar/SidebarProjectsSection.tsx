@@ -7,7 +7,6 @@ import { cn } from "~/lib/utils";
 import type { SidebarProjectSnapshot } from "../../sidebarProjectGrouping";
 import { renderExplicitProjectIcon } from "../ProjectFavicon";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
-import { SidebarSectionHeading } from "./SidebarDraftBlock";
 
 const COLLAPSED_STORAGE_KEY = "sidebar_collapsed_projects";
 
@@ -141,5 +140,3 @@ export function SidebarProjectsSection(props: {
     </>
   );
 }
-
-export { SidebarSectionHeading };

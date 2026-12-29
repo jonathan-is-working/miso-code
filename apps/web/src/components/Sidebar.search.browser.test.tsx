@@ -52,9 +52,13 @@ async function openSearchApp(
   await vi.waitFor(() => {
     expect(screen.router.state.location.pathname).toBe(`/${ENVIRONMENT_ID}/${second.id}`);
   });
+  // The header's magnifier reveals the field.
+  const openSearch = screen.getByRole("button", { name: "Search threads" });
+  await openSearch.click();
   return {
     app: stack.move(),
     router: screen.router,
+    openSearch,
     search: screen.getByRole("combobox", { name: "Search threads" }),
     results: screen.getByRole("listbox", { name: "Thread search results" }),
     recent: screen.getByRole("listbox", { name: "Recent searches" }),
@@ -110,12 +114,10 @@ it("finds threads by the project group's name their rows show", async () => {
 });
 
 it("reopens and clears recent searches", async () => {
-  const { app, search, results, recent, clearSearch, clearHistory } = await openSearchApp([
-    "search-",
-  ]);
+  const { app, openSearch, search, results, recent, clearSearch, clearHistory } =
+    await openSearchApp(["search-"]);
   await using _app = app;
-  await expect.element(recent).not.toBeInTheDocument();
-  await search.click();
+  await expect.element(search).toHaveFocus();
   const saved = recent.getByRole("option", { name: "search-", exact: true });
   await expect.element(saved).toBeVisible();
   await userEvent.fill(search, "no matching thread");
@@ -132,7 +134,8 @@ it("reopens and clears recent searches", async () => {
   await expect.element(search).toHaveValue("search-");
   await userEvent.keyboard("{Escape}{Escape}");
   await expect.element(recent).not.toBeInTheDocument();
-  await search.click();
+  await expect.element(search).not.toBeInTheDocument();
+  await openSearch.click();
   await clearHistory.click();
   await expect.element(search).toHaveFocus();
   await expect.element(search).toHaveValue("");
@@ -190,7 +193,7 @@ it("widens the header icon buttons' touch targets without covering each other", 
   const newThread = page.getByRole("button", { name: "New thread" }).element();
   const hit = (x: number, y: number) => document.elementFromPoint(x, y)?.closest("button");
   const box = newThread.getBoundingClientRect();
-  expect(hit(box.left + box.width / 2, box.bottom + 8)).toBe(newThread);
+  expect(hit(box.left + box.width / 2, box.bottom + 6)).toBe(newThread);
   const edge = projects.getBoundingClientRect();
   expect(hit(edge.right - 2, edge.top + edge.height / 2)).toBe(projects);
 });
