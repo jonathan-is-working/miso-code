@@ -27,3 +27,14 @@ Miso Code follows [T3 Code](https://github.com/pingdotgg/t3code) and changes the
 
 - Gruvbox, light and dark, comes with the upstream themes.
 - The logo and the favicon take the colors of your theme.
+
+## Updating from T3 Code
+
+The refresh button beside **Usage** brings in the newest T3 Code release, nightlies included, without losing Miso Code's changes.
+
+1. Commit your own changes, then click the button. It merges, checks, builds, and starts the new version in a separate folder. This takes a few minutes, and you can keep working.
+2. When a dot appears on the button, click it again to restart. Running agents and terminals stop.
+
+Where both projects changed the same lines, Miso Code's version is kept. If the result does not compile or start, nothing is installed. If the installed version does not start with your data, the previous code, build, and database come back.
+
+The button appears when the server is started with `node miso/launch.mjs`. The log and database backups are in `~/.t3/miso`. The merge stays on your computer until you push it.

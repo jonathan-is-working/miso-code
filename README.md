@@ -34,7 +34,7 @@ git clone https://github.com/jonathan-is-working/miso-code.git
 cd miso-code
 vp i
 vp run --filter t3 build
-node apps/server/dist/bin.mjs
+node miso/launch.mjs
 ```
 
 Your browser opens Miso Code. Add a project folder, then ask for your first change.

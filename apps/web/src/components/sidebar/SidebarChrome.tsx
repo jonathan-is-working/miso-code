@@ -45,6 +45,7 @@ import {
 } from "../ui/sidebar";
 import { APP_DISPLAY_NAME } from "../../branding";
 import { useCompactWebUi } from "../../hooks/useCompactWebUi";
+import { MisoUpdateButton } from "./MisoUpdateButton";
 import { setSidebarSearchOpen } from "./sidebarSearchOpen";
 import { MisoPlantMark } from "./SidebarThreadHeader";
 import { readPullRequestListPreferences } from "../pullRequest/pullRequestListPreferences";
@@ -444,6 +445,7 @@ const SidebarUtilityMenu = memo(function SidebarUtilityMenu() {
               onClick={handleUsageClick}
             />
           ) : null}
+          <MisoUpdateButton />
         </>
       )}
       <SidebarThreadUndoNotice />
