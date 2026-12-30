@@ -15,7 +15,7 @@ Miso Code follows [T3 Code](https://github.com/pingdotgg/t3code) and changes the
 
 - The header shows the project, the chat, and the branch. The window itself is always named **Miso**.
 - Messages use Inter with larger text and more space between lines. The prompt uses the same size, and its empty box shows a short meme that changes after each message. Chinese text uses Songti, or Noto Serif when Songti is not installed. Change the interface and code sizes in **Settings > Appearance**.
-- Links are underlined, files have an icon on a tinted background, mentions are `@` pills, and inline code is a plain box. These colors come from your theme.
+- Links are underlined, file names use JetBrains Mono with an icon on a tinted background, mentions are `@` pills, and inline code is a plain box. These colors come from your theme.
 - File icons use the Nerd Fonts terminal style. Each kind of file has its own color: PDF, document, spreadsheet, slides, notes, code, data, image, video or audio, and folder.
 - Tables have a full border and a line between columns.
 - Formulas and Markdown source blocks are rendered in the chat.
