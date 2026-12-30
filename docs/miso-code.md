@@ -13,19 +13,25 @@ Miso Code follows [T3 Code](https://github.com/pingdotgg/t3code) and changes the
 
 ## Chat
 
-- The header shows the project, the chat, and the branch.
-- Messages use Inter with larger text and more space between lines. Change the interface and code sizes in **Settings > Appearance**.
+- The header shows the project, the chat, and the branch. The window itself is always named **Miso**.
+- Messages use Inter with larger text and more space between lines. The prompt uses the same size, and its empty box shows a short meme that changes after each message. Chinese text uses Songti, or Noto Serif when Songti is not installed. Change the interface and code sizes in **Settings > Appearance**.
+- Links are underlined, files have an icon on a tinted background, mentions are `@` pills, and inline code is a plain box. These colors come from your theme.
+- File icons use the Nerd Fonts terminal style. Each kind of file has its own color: PDF, document, spreadsheet, slides, notes, code, data, image, video or audio, and folder.
+- Tables have a full border and a line between columns.
 - Formulas and Markdown source blocks are rendered in the chat.
 
 ## Diffs and files
 
+- There is no file tree beside the chat.
 - Diffs open side by side. You can switch to a stacked view.
 - Diffs, previews, the browser, and pull requests open in floating windows. Close them with `×` or `Escape`.
+- On the computer that runs the server, clicking a file in a message opens it in your own apps. Documents, images, videos, and archives open in their default app and are selected in your file manager. Folders open in the file manager, HTML pages in your browser, and everything else in Neovim. `Ctrl`+click previews the file in Miso Code instead.
 - Any previewed file can open in a browser tab, or in Neovim if you use the Kitty terminal.
 
 ## Themes
 
 - Gruvbox, light and dark, comes with the upstream themes.
+- **Kanso Gruvbox** keeps the Gruvbox text and accents on the backgrounds of [Kanso](https://github.com/webhooked/kanso.nvim): Zen in dark, Pearl in light.
 - The logo and the favicon take the colors of your theme.
 
 ## Updating from T3 Code
