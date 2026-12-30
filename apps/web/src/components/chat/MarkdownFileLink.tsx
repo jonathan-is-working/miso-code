@@ -20,6 +20,7 @@ import { readLocalApi } from "../../localApi";
 import { cn } from "../../lib/utils";
 import { shouldOpenMarkdownFileLinkInEditor } from "../../markdown-links";
 import type { markdownFileCopyPaths } from "../../markdownFileHostPath";
+import { fileFamilyOf } from "../../fileFamily";
 import { documentChipKindForFileName } from "../../pierre-icons";
 import { ContextChip } from "../ContextChip";
 import { stackedThreadToast, toastManager } from "../ui/toast";
@@ -32,7 +33,7 @@ import {
   shouldUseMarkdownFileBrowserPrimaryAction,
 } from "./MarkdownFileLink.logic";
 import { reportMarkdownActionFailure } from "./markdownActionFailure";
-import { WorkspaceEntryTooltip } from "./WorkspaceEntryIcon";
+import { WorkspaceEntryIcon, WorkspaceEntryTooltip } from "./WorkspaceEntryIcon";
 import { focusedClipboard } from "../../threadPopoutStore";
 import { writeTextToClipboard } from "../../hooks/useCopyToClipboard";
 
@@ -373,6 +374,7 @@ export const MarkdownFileLink = memo(function MarkdownFileLink({
       return;
     }
     if (useBrowserPrimaryAction) {
+  const fileFamily = fileFamilyOf(iconPath, isDirectory);
       handleOpenInBrowser();
       return;
     }
@@ -412,6 +414,7 @@ export const MarkdownFileLink = memo(function MarkdownFileLink({
         path={iconPath}
         environmentId={environmentId}
         label={label}
+      data-file-family={fileFamily}
         theme={theme}
       />
     </ContextChip>
@@ -438,6 +441,7 @@ export const MarkdownFileLink = memo(function MarkdownFileLink({
         environmentId={environmentId}
         label={label}
         theme={theme}
+      data-file-family={fileFamily}
       />
     </ContextChip>
   );
@@ -464,6 +468,8 @@ export const MarkdownFileLink = memo(function MarkdownFileLink({
   return (
     <SharedTooltipTrigger
       render={trigger}
+        data-file-link=""
+        data-file-family={fileFamily}
       label={tooltipContent}
       variant="path"
       className="pointer-events-auto"
@@ -471,6 +477,7 @@ export const MarkdownFileLink = memo(function MarkdownFileLink({
   );
 }, areMarkdownFileLinkPropsEqual);
 
+        <WorkspaceEntryIcon path={iconPath} environmentId={environmentId} theme={theme} />
 function areMarkdownFileLinkPropsEqual(
   previous: Readonly<MarkdownFileLinkProps>,
   next: Readonly<MarkdownFileLinkProps>,

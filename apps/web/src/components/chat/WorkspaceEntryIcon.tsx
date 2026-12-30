@@ -5,7 +5,7 @@ import { useMessages } from "gt-react";
 
 import { useFileMetadata } from "../../hooks/useFileMetadata";
 import { TooltipPath } from "../ui/tooltip";
-import { PierreEntryIcon } from "./PierreEntryIcon";
+import { TerminalFileIcon } from "./TerminalFileIcon";
 
 export function WorkspaceEntryIcon(props: {
   path: string;
@@ -14,14 +14,7 @@ export function WorkspaceEntryIcon(props: {
   theme: "light" | "dark";
 }) {
   const metadata = useFileMetadata(props.environmentId, props.path, props.cwd);
-  return (
-    <PierreEntryIcon
-      pathValue={props.path}
-      kind={metadata?.kind === "directory" ? "directory" : "file"}
-      mimeType={metadata?.mimeType}
-      theme={props.theme}
-    />
-  );
+  return <TerminalFileIcon path={props.path} isDirectory={metadata?.kind === "directory"} />;
 }
 
 export function WorkspaceEntryTooltip(props: {

@@ -29,6 +29,7 @@ import { ContextChipShell } from "../contextChipParts";
 import { PierreEntryIcon } from "./PierreEntryIcon";
 import { SavedSecretChip } from "./SavedSecretChip";
 import { SkillChipIcon } from "./SkillInlineText";
+import { TerminalFileIcon } from "./TerminalFileIcon";
 
 type Theme = "light" | "dark";
 
@@ -101,7 +102,7 @@ function renderSegments(
           <ContextChipShell
             key={key}
             kind="mention"
-            icon={<PierreEntryIcon pathValue={segment.path} kind="file" theme={props.theme} />}
+            icon={<TerminalFileIcon path={segment.path} />}
             label={fileDisplayName(segment.path)}
           />
         );

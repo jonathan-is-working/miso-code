@@ -231,9 +231,9 @@ html[data-compact-web-ui] [data-chat-column] :is(h3, h4) {
 }
 
 html[data-compact-web-ui] [data-chat-column] :not(pre) > code {
-  background: color-mix(in oklab, var(--primary) 10%, var(--card));
-  color: color-mix(in oklab, var(--primary) 75%, var(--foreground));
-  border: 1px solid color-mix(in oklab, var(--border) 65%, transparent);
+  background: color-mix(in oklab, currentcolor 9%, transparent);
+  color: inherit;
+  border: 1px solid color-mix(in oklab, currentcolor 22%, transparent);
   border-radius: 4px;
   padding-inline: 0.3rem;
 }
@@ -245,6 +245,63 @@ html[data-compact-web-ui] [data-chat-column] blockquote {
 
 html[data-compact-web-ui] [data-chat-column] hr {
   border-color: color-mix(in oklab, var(--border) 70%, transparent);
+/* Links, files and mentions each take a hue a third of the way around from the theme's own, so they
+   stay apart in any palette. Inline code stays neutral: a box without color. */
+html[data-compact-web-ui] [data-chat-column] {
+  --chat-link-ink: color-mix(in oklab, var(--primary) 75%, var(--foreground));
+  --chat-file-ink: oklch(from var(--chat-link-ink) l max(c, 0.08) calc(h - 120));
+  --chat-mention-ink: oklch(from var(--chat-link-ink) l max(c, 0.08) calc(h + 120));
+}
+
+/* One hue per kind of file, at the lightness of the theme's own links. */
+html[data-compact-web-ui] [data-chat-column] [data-file-family] {
+  --chat-file-ink: oklch(from var(--chat-link-ink) l max(c, 0.11) var(--file-hue));
+}
+
+[data-file-family="pdf"] {
+  --file-hue: 25;
+}
+
+[data-file-family="slides"] {
+  --file-hue: 55;
+}
+
+[data-file-family="data"] {
+  --file-hue: 95;
+}
+
+[data-file-family="spreadsheet"] {
+  --file-hue: 145;
+}
+
+[data-file-family="notes"] {
+  --file-hue: 190;
+}
+
+[data-file-family="document"] {
+  --file-hue: 250;
+}
+
+[data-file-family="code"] {
+  --file-hue: 290;
+}
+
+[data-file-family="image"] {
+  --file-hue: 330;
+}
+
+[data-file-family="media"] {
+  --file-hue: 5;
+}
+
+html[data-compact-web-ui] [data-chat-column] [data-file-family="folder"] {
+  --chat-file-ink: var(--chat-link-ink);
+}
+
+html[data-compact-web-ui] [data-chat-column] [data-file-family="other"] {
+  --chat-file-ink: color-mix(in oklab, var(--foreground) 72%, transparent);
+}
+
 }
 
 html[data-compact-web-ui] [data-chat-column] th {
@@ -253,6 +310,57 @@ html[data-compact-web-ui] [data-chat-column] th {
 
 .chat-markdown-shiki .md-src-heading {
   color: var(--primary);
+html[data-compact-web-ui]
+  [data-chat-column]
+  .chat-markdown
+  a:not(
+    .chat-markdown-file-link,
+    :has([data-slot="context-chip-label"]),
+    [data-markdown-image-link]
+  ) {
+  color: var(--chat-link-ink);
+  text-decoration: underline;
+  text-decoration-color: color-mix(in oklab, currentcolor 55%, transparent);
+  text-underline-offset: 0.2em;
+}
+
+html[data-compact-web-ui] [data-chat-column] .chat-markdown a[data-file-link] {
+  color: var(--chat-file-ink);
+  text-decoration-style: dotted;
+}
+
+html[data-compact-web-ui] [data-chat-column] a[data-file-link] > svg {
+  display: inline;
+  width: 1em;
+  height: 1em;
+  margin-inline-end: 0.25em;
+  vertical-align: -0.125em;
+}
+
+html[data-compact-web-ui]
+  [data-chat-column]
+  :is(.chat-markdown-file-link, [data-mention-chip][data-slot="context-chip"]) {
+  --chat-chip-ink: var(--context-chip-message-ink, var(--chat-file-ink));
+  --context-chip-accent: var(--chat-chip-ink);
+  --context-chip-ink: var(--chat-chip-ink);
+  background: color-mix(in oklab, var(--chat-chip-ink) 14%, transparent);
+  border-radius: 4px;
+  padding-inline: 0.3em;
+}
+
+html[data-compact-web-ui] [data-chat-column] [data-mention-chip][data-slot="context-chip"] {
+  --chat-chip-ink: var(--context-chip-message-ink, var(--chat-mention-ink));
+  border-radius: 999px;
+  padding-inline: 0.5em;
+}
+
+html[data-compact-web-ui]
+  [data-chat-column]
+  [data-mention-chip]
+  [data-slot="context-chip-label"]::before {
+  content: "@";
+}
+
   font-weight: 600;
 }
 

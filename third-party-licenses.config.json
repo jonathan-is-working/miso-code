@@ -1,6 +1,18 @@
 {
   "customNotices": [
     {
+      "bundles": ["web"],
+      "license": "MIT",
+      "name": "Nerd Fonts file glyphs",
+      "sourceUrl": "https://github.com/ryanoasis/nerd-fonts",
+      "generatedNotices": [
+        {
+          "licenseId": "MIT",
+          "copyrights": ["Copyright (c) 2014 Ryan L McIntyre"]
+        }
+      ]
+    },
+    {
       "bundles": ["desktop", "mobile"],
       "license": "MIT",
       "name": "Apple Speech engine (adapted from @react-native-ai/apple)",

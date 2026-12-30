@@ -444,6 +444,7 @@ function ComposerMentionNodeView({ node }: NodeViewProps) {
       contentEditable={false}
       spellCheck={false}
       data-composer-mention-chip="true"
+      data-mention-chip=""
     >
       <FileTagChipContent
         path={path}
