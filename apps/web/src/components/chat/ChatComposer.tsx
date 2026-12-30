@@ -138,6 +138,7 @@ import {
   extendReplacementRangeForTrailingSpace,
   replaceTextRange,
 } from "../../composer-logic";
+import { composerPhraseFor } from "../../composerPhrases";
 import { DEFAULT_COMPOSER_PLACEHOLDER } from "../../composerPlaceholder";
 import { deriveComposerSendState, getAntigravitySendBlockReason } from "../ChatView.logic";
 import { threadHasStarted } from "../../lib/chatThreadActions";
@@ -1470,13 +1471,20 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
   const compactWebUi = useCompactWebUi();
   const [hasWrappedPrompt, observeWrappedPrompt] = useComposerMultilinePrompt();
   const hasMultilinePrompt = prompt.includes("\n") || hasWrappedPrompt;
-  // A pending question stays expanded: its card moves into the banner dock,
   // The pill is narrower than the full composer, so a prompt that wraps in one can fit on a line
   // in the other. Shrinking back only once the prompt is empty keeps the two from alternating.
   const [hasOutgrownPill, setHasOutgrownPill] = useState(false);
   const outgrowsPill =
     prompt.length > 0 && (hasOutgrownPill || hasMultilinePrompt || prompt.length >= 64);
   if (outgrowsPill !== hasOutgrownPill) setHasOutgrownPill(outgrowsPill);
+  // A new phrase each time the prompt empties, so the text never changes while it is on show.
+  const [phraseTurn, setPhraseTurn] = useState(0);
+  const [hadPrompt, setHadPrompt] = useState(false);
+  if (hadPrompt !== prompt.length > 0) {
+    setHadPrompt(!hadPrompt);
+    if (hadPrompt) setPhraseTurn(phraseTurn + 1);
+  }
+  // A pending question stays expanded: its card moves into the banner dock,
   // so collapsing would leave the surface empty and squashed beneath it.
   const isComposerCollapsedMobile =
     isMobileViewport &&
@@ -5458,7 +5466,13 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                             ? gt`Choose a project above to start a thread`
                             : showProviderUnavailable
                               ? gt`Enable a provider in Settings to send a message`
-                              : (offeredPromptSuggestion ?? m(DEFAULT_COMPOSER_PLACEHOLDER))
+                              : (offeredPromptSuggestion ??
+                                (compactWebUi
+                                  ? composerPhraseFor(
+                                      draftId ?? activeThreadId ?? "new",
+                                      phraseTurn,
+                                    )
+                                  : m(DEFAULT_COMPOSER_PLACEHOLDER)))
                     }
                     placeholderSuffix={
                       offeredPromptSuggestion !== null ? (

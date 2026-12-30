@@ -70,8 +70,8 @@ html[data-compact-web-ui] [data-chat-composer-surface="true"][data-miso-pill="tr
   flex-direction: row;
   align-items: center;
   gap: 0.375rem;
-  min-height: 2.875rem;
-  padding: 0.3125rem 0.5rem;
+  min-height: 3.75rem;
+  padding: 0.5rem 0.625rem;
 }
 
 html[data-compact-web-ui]
@@ -94,8 +94,8 @@ html[data-compact-web-ui]
   [data-chat-composer-footer="true"]
   > :first-child:not([data-chat-composer-actions="right"])
   button {
-  width: 2rem;
-  height: 2rem;
+  width: 2.625rem;
+  height: 2.625rem;
   border-radius: 9999px;
   background: color-mix(in oklab, var(--foreground) 8%, transparent);
 }
@@ -125,6 +125,14 @@ html[data-compact-web-ui]
 
 html[data-compact-web-ui]
   [data-chat-composer-surface="true"][data-miso-pill="true"]
+  [data-composer-placeholder] {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+html[data-compact-web-ui]
+  [data-chat-composer-surface="true"][data-miso-pill="true"]
   [data-chat-composer-actions="right"] {
   order: 2;
   flex: 0 1 auto;
@@ -140,9 +148,26 @@ html[data-compact-web-ui]
 html[data-compact-web-ui]
   [data-chat-composer-surface="true"][data-miso-pill="true"]
   button[type="submit"] {
-  width: 2rem;
-  height: 2rem;
+  width: 2.625rem;
+  height: 2.625rem;
   border-radius: 9999px;
+}
+
+html[data-compact-web-ui]
+  [data-chat-composer-surface="true"][data-miso-pill="true"]
+  [data-chat-composer-footer="true"]
+  button {
+  min-height: 2.5rem;
+  font-size: 1rem;
+}
+
+html[data-compact-web-ui]
+  [data-chat-composer-surface="true"][data-miso-pill="true"]
+  [data-chat-composer-footer="true"]
+  button
+  svg {
+  width: 1.25rem;
+  height: 1.25rem;
 }
 
 @media (max-width: 640px) {
@@ -230,21 +255,6 @@ html[data-compact-web-ui] [data-chat-column] :is(h3, h4) {
   color: color-mix(in oklab, var(--primary) 80%, var(--foreground));
 }
 
-html[data-compact-web-ui] [data-chat-column] :not(pre) > code {
-  background: color-mix(in oklab, currentcolor 9%, transparent);
-  color: inherit;
-  border: 1px solid color-mix(in oklab, currentcolor 22%, transparent);
-  border-radius: 4px;
-  padding-inline: 0.3rem;
-}
-
-html[data-compact-web-ui] [data-chat-column] blockquote {
-  border-inline-start: 2px solid var(--primary);
-  color: var(--muted-foreground);
-}
-
-html[data-compact-web-ui] [data-chat-column] hr {
-  border-color: color-mix(in oklab, var(--border) 70%, transparent);
 /* Links, files and mentions each take a hue a third of the way around from the theme's own, so they
    stay apart in any palette. Inline code stays neutral: a box without color. */
 html[data-compact-web-ui] [data-chat-column] {
@@ -292,6 +302,12 @@ html[data-compact-web-ui] [data-chat-column] [data-file-family] {
 
 [data-file-family="media"] {
   --file-hue: 5;
+html[data-compact-web-ui] [data-chat-column] :not(pre) > code {
+  background: color-mix(in oklab, currentcolor 9%, transparent);
+  color: inherit;
+  border: 1px solid color-mix(in oklab, currentcolor 22%, transparent);
+  border-radius: 4px;
+  padding-inline: 0.3rem;
 }
 
 html[data-compact-web-ui] [data-chat-column] [data-file-family="folder"] {
