@@ -10,7 +10,7 @@
 
 Miso Code is a calm web interface for the coding agents already on your computer, such as Claude Code, Codex, and Antigravity. It is an unofficial fork of [T3 Code](https://github.com/pingdotgg/t3code) with a new sidebar, roomier chats, and a Gruvbox theme.
 
-![Miso Code in Gruvbox dark: chats grouped under three projects in the sidebar, two agents working, and an open chat explaining a bug fix](./assets/miso-code.png)
+![Miso Code in the Kanso Gruvbox theme: chats grouped under three projects in the sidebar, two agents working, and an open chat explaining a bug fix with a diff, a table, and colored file names](./assets/miso-code.png)
 
 <sub>Real interface, sample projects.</sub>
 
@@ -22,8 +22,16 @@ Miso Code is a calm web interface for the coding agents already on your computer
 
 - **Every chat has a place** - open a project folder and see all the work you started there.
 - **Start three things at once** - run several chats in one project and see which agents are still working.
-- **Easy on the eyes** - larger text, more space, and a sidebar that folds down to a small plant.
-- **Gruvbox down to the logo** - pick a theme, and even the browser tab icon changes color.
+- **Easy on the eyes** - larger text, Gruvbox colors, and a sidebar that folds down to a small plant.
+- **Files you can spot** - each kind has its own color, and a click opens it in your own apps.
+
+![Opening a chat, folding a project, collapsing the sidebar to a plant, typing a prompt, and switching to the TUI style](./assets/miso-code.gif)
+
+### TUI style
+
+Prefer the look of a terminal? Choose **TUI font** in **Settings > Appearance** and apply a monospace font to the chat, the sidebar, or the menus.
+
+![The same chat in the TUI style, with a monospace font in the sidebar and the messages](./assets/miso-code-tui.png)
 
 ## Quick Start
 
