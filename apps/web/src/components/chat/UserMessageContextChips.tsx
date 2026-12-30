@@ -8,6 +8,14 @@ import { PullRequestGlyph } from "../pullRequest/pullRequestIcons";
 import { ReadOnlySourcePreview } from "../files/AttachmentFilePreview";
 import { useRightPanelStore } from "~/rightPanelStore";
 import { readThreadShell } from "~/state/entities";
+import { useFileMetadata } from "~/hooks/useFileMetadata";
+import { shouldOpenMarkdownFileLinkInEditor } from "~/markdown-links";
+import { useOpenOnDesktop } from "~/openOnDesktop";
+import { stackedThreadToast, toastManager } from "../ui/toast";
+import {
+  isAtomCommandInterrupted,
+  squashAtomCommandFailure,
+} from "@t3tools/client-runtime/state/runtime";
 import {
   COMPOSER_CONTEXT_KINDS,
   type ComposerContextId,
@@ -146,6 +154,16 @@ function UserMessageMentionChip(props: {
   const nativeDrag = useNativeFileDrag(ctx.activeThreadEnvironmentId, () =>
     resolvePathLinkTarget(props.record.path, ctx.workspaceRoot ?? ""),
   );
+  const openOnDesktop = useOpenOnDesktop(ctx.activeThreadEnvironmentId);
+  const isDirectory =
+    useFileMetadata(
+      ctx.activeThreadEnvironmentId,
+      props.record.path,
+      ctx.workspaceRoot ?? undefined,
+    )?.kind === "directory";
+  const openInApp = () => {
+    if (ctx.threadRef) useRightPanelStore.getState().openFile(ctx.threadRef, props.record.path);
+  };
   return (
     <SharedTooltipTrigger
       render={
@@ -154,10 +172,27 @@ function UserMessageMentionChip(props: {
           kind={documentChipKindForFileName(props.record.path) ?? "mention"}
           render={<button type="button" />}
           aria-label={gt`Preview ${{ name: props.record.path }}`}
+          data-mention-chip=""
           data-markdown-copy={props.copyMarkdown}
-          onClick={() => {
-            if (ctx.threadRef)
-              useRightPanelStore.getState().openFile(ctx.threadRef, props.record.path);
+          onClick={(event) => {
+            if (openOnDesktop === null || shouldOpenMarkdownFileLinkInEditor(event)) {
+              openInApp();
+              return;
+            }
+            void openOnDesktop({
+              path: resolvePathLinkTarget(props.record.path, ctx.workspaceRoot ?? ""),
+              isDirectory,
+            }).then((result) => {
+              if (result._tag === "Success" || isAtomCommandInterrupted(result)) return;
+              const error = squashAtomCommandFailure(result);
+              toastManager.add(
+                stackedThreadToast({
+                  type: "error",
+                  title: gt`Unable to open file`,
+                  description: error instanceof Error ? error.message : gt`An error occurred.`,
+                }),
+              );
+            });
           }}
         >
           <WorkspaceEntryIcon

@@ -82,6 +82,20 @@ it("keeps a numeric colon suffix in an exact plain path", async () => {
   });
 });
 
+it.each([
+  ["/work/app.ts:12", undefined, "/work/app.ts"],
+  ["/work/app.ts:12", { exactPath: true }, "/work/app.ts:12"],
+  ["file:///work/app.ts#L12", undefined, "/work/app.ts"],
+])("gives Neovim the file in %s without a line (%o)", async (target, options, cwd) => {
+  state.allowed.add(secondary);
+  const open = useOpenInPreferredEditor(secondary, ["nvim", "vscode"]);
+  await open(target, options);
+  expect(state.run).toHaveBeenCalledExactlyOnceWith({
+    environmentId: secondary,
+    input: { cwd, position: {}, editor: "nvim" },
+  });
+});
+
 it("opens a saved Devin preference", async () => {
   state.allowed.add(secondary);
   state.getPreference.mockReturnValue("devin");

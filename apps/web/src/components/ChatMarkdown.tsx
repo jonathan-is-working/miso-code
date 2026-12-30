@@ -139,6 +139,7 @@ import {
   usePreferredEditor,
 } from "../editorPreferences";
 import { openInEditorMenuLabel } from "../editorLabels";
+import { useOpenOnDesktop } from "../openOnDesktop";
 import { useDiffThemeName } from "../lib/diffRendering";
 import { RenderErrorBoundary } from "./RenderErrorBoundary";
 import { useRenderedAppearance } from "../hooks/useTheme";
@@ -963,6 +964,7 @@ function useChatMarkdownState(
   const [preferredEditor] = usePreferredEditor(availableEditors);
   const preferredEditorMenuLabel = openInEditorMenuLabel(preferredEditor, messages);
   const openInPreferredEditor = useOpenInPreferredEditor(environmentId, availableEditors, cwd);
+  const openOnDesktop = useOpenOnDesktop(environmentId);
   const openInEditor = useAtomCommand(shellEnvironment.openInEditor, {
     reportFailure: false,
   });
@@ -1321,6 +1323,17 @@ function useChatMarkdownState(
                     markdownFileEditorTarget(fileLinkMeta, await resolveHostPath()),
                   )
               : undefined
+        }
+        onOpenOnDesktop={
+          openOnDesktop !== null && !isAppBundle
+            ? async (isDirectory) =>
+                openOnDesktop({
+                  path: resolvePathLinkTarget((await resolveHostPath()).absolutePath, cwd ?? ""),
+                  isDirectory,
+                  line: fileLinkMeta.line,
+                  column: fileLinkMeta.column,
+                })
+            : undefined
         }
         resolveDragPath={async () =>
           resolvePathLinkTarget((await resolveHostPath()).absolutePath, cwd ?? "")

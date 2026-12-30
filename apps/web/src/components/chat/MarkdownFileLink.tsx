@@ -52,6 +52,10 @@ interface MarkdownFileLinkProps {
   theme: "light" | "dark";
   threadRef?: ScopedThreadRef | undefined;
   onOpen?: (() => Promise<AtomCommandResult<unknown, unknown>>) | undefined;
+  /** Opens the file in the user's own apps. A plain click does this; Ctrl/Cmd+click stays here. */
+  onOpenOnDesktop?:
+    | ((isDirectory: boolean) => Promise<AtomCommandResult<unknown, unknown>>)
+    | undefined;
   onOpenInPanel: (panelPath: string, isDirectory: boolean) => void;
   /** Opens the file in the thread's diff, or null when no turn changed it. */
   resolveOpenInDiff?: (() => (() => void) | null) | undefined;
@@ -84,6 +88,7 @@ export const MarkdownFileLink = memo(function MarkdownFileLink({
   theme,
   threadRef,
   onOpen,
+  onOpenOnDesktop,
   onOpenInPanel,
   resolveOpenInDiff,
   openInEditorMenuLabel,
@@ -101,13 +106,15 @@ export const MarkdownFileLink = memo(function MarkdownFileLink({
   const gt = useGT();
   const nativeDrag = useNativeFileDrag(environmentId, resolveDragPath);
   const isDirectory = useFileMetadata(environmentId, iconPath)?.kind === "directory";
-  const handleOpenInEditor = () => {
-    if (!onOpen) {
+  const handleOpenExternally = (
+    open: (() => Promise<AtomCommandResult<unknown, unknown>>) | undefined,
+  ) => {
+    if (!open) {
       return;
     }
     void (async () => {
       try {
-        const result = await onOpen();
+        const result = await open();
         if (result._tag === "Success" || isAtomCommandInterrupted(result)) {
           return;
         }
@@ -138,6 +145,8 @@ export const MarkdownFileLink = memo(function MarkdownFileLink({
       }
     })();
   };
+
+  const handleOpenInEditor = () => handleOpenExternally(onOpen);
 
   const handleOpenInFilePreview = () => {
     if (threadRef && panelPath) {
@@ -365,16 +374,21 @@ export const MarkdownFileLink = memo(function MarkdownFileLink({
     canOpenInBrowser,
     canOpenInPanel,
   });
+  const fileFamily = fileFamilyOf(iconPath, isDirectory);
   const chipKind = documentChipKindForFileName(iconPath) ?? "mention";
   const handlePrimaryClick = (event: ReactMouseEvent<HTMLElement>) => {
     event.preventDefault();
     event.stopPropagation();
+    if (onOpenOnDesktop) {
+      if (shouldOpenMarkdownFileLinkInEditor(event)) handleOpenInFilePreview();
+      else handleOpenExternally(() => onOpenOnDesktop(isDirectory));
+      return;
+    }
     if (onOpen && shouldOpenMarkdownFileLinkInEditor(event)) {
       handleOpenInEditor();
       return;
     }
     if (useBrowserPrimaryAction) {
-  const fileFamily = fileFamilyOf(iconPath, isDirectory);
       handleOpenInBrowser();
       return;
     }
@@ -400,6 +414,7 @@ export const MarkdownFileLink = memo(function MarkdownFileLink({
       dir="ltr"
       render={<a href={href} />}
       className={MARKDOWN_FILE_LINK_CLASS_NAME}
+      data-file-family={fileFamily}
       data-markdown-copy={copyMarkdown}
       data-spoken-file={spoken ? "" : undefined}
       onClick={handlePrimaryClick}
@@ -414,7 +429,6 @@ export const MarkdownFileLink = memo(function MarkdownFileLink({
         path={iconPath}
         environmentId={environmentId}
         label={label}
-      data-file-family={fileFamily}
         theme={theme}
       />
     </ContextChip>
@@ -427,6 +441,7 @@ export const MarkdownFileLink = memo(function MarkdownFileLink({
       aria-label={gt`File options for ${{ label }}`}
       aria-haspopup="menu"
       className={cn(MARKDOWN_FILE_LINK_CLASS_NAME, "select-text")}
+      data-file-family={fileFamily}
       data-markdown-copy={copyMarkdown}
       data-spoken-file={spoken ? "" : undefined}
       onClick={handleContextMenu}
@@ -441,7 +456,6 @@ export const MarkdownFileLink = memo(function MarkdownFileLink({
         environmentId={environmentId}
         label={label}
         theme={theme}
-      data-file-family={fileFamily}
       />
     </ContextChip>
   );
@@ -454,6 +468,8 @@ export const MarkdownFileLink = memo(function MarkdownFileLink({
         {...nativeDrag}
         href={href}
         className="select-text"
+        data-file-link=""
+        data-file-family={fileFamily}
         aria-haspopup={hasPrimaryAction ? undefined : "menu"}
         data-markdown-copy={copyMarkdown}
         onClick={hasPrimaryAction ? handlePrimaryClick : handleContextMenu}
@@ -461,6 +477,7 @@ export const MarkdownFileLink = memo(function MarkdownFileLink({
         onContextMenu={handleContextMenu}
         onKeyDown={openContextMenuFromKeyboard}
       >
+        <WorkspaceEntryIcon path={iconPath} environmentId={environmentId} theme={theme} />
         <MarkdownLinkContext value>{children}</MarkdownLinkContext>
       </a>
     );
@@ -468,8 +485,6 @@ export const MarkdownFileLink = memo(function MarkdownFileLink({
   return (
     <SharedTooltipTrigger
       render={trigger}
-        data-file-link=""
-        data-file-family={fileFamily}
       label={tooltipContent}
       variant="path"
       className="pointer-events-auto"
@@ -477,7 +492,6 @@ export const MarkdownFileLink = memo(function MarkdownFileLink({
   );
 }, areMarkdownFileLinkPropsEqual);
 
-        <WorkspaceEntryIcon path={iconPath} environmentId={environmentId} theme={theme} />
 function areMarkdownFileLinkPropsEqual(
   previous: Readonly<MarkdownFileLinkProps>,
   next: Readonly<MarkdownFileLinkProps>,
@@ -496,6 +510,7 @@ function areMarkdownFileLinkPropsEqual(
     previous.threadRef === next.threadRef &&
     previous.isAppBundle === next.isAppBundle &&
     previous.onOpen === next.onOpen &&
+    previous.onOpenOnDesktop === next.onOpenOnDesktop &&
     previous.onOpenInPanel === next.onOpenInPanel &&
     previous.resolveOpenInDiff === next.resolveOpenInDiff &&
     previous.openInEditorMenuLabel === next.openInEditorMenuLabel &&

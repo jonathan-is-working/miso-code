@@ -155,7 +155,7 @@ const linkedPullRequest: ThreadPullRequestLink = {
   stack: null,
 };
 const serverConfig = {
-  availableEditors: ["vscode", "file-manager"] as readonly EditorId[],
+  availableEditors: ["nvim", "vscode", "file-manager"] as readonly EditorId[],
   shellRevealInFileManager: true,
   shellRevealInFileManagerKind: "xdg-open",
   environment: { platform: { os: "linux" }, capabilities: {} },
@@ -234,6 +234,54 @@ it("removes host actions after revocation while keeping file preview and copying
   await vi.waitFor(() => expect(state.copy).toHaveBeenCalledWith("/work/docs/readme.md"));
   await act(async () => screen.anchor().click());
   expect(state.openFile).toHaveBeenCalledWith(threadRef, "docs/readme.md", undefined);
+  expect(state.openEditor).not.toHaveBeenCalled();
+});
+
+it("opens a clicked file in the desktop app for its type, and in the panel with Ctrl", async () => {
+  using _setup = setup();
+  const inputs = () => state.openEditor.mock.calls.map(([call]) => call.input);
+  await using screen = await render(
+    <ChatMarkdown
+      cwd="/work"
+      threadRef={threadRef}
+      text="[Report](out/report.PDF) [Script](tools/run.sh#L12) [Page](out/index.html) [Sources](/home/me/src)"
+    />,
+  );
+  const [report, script, webPage, sources] = [...screen.container.querySelectorAll("a")];
+  expect(report!.dataset.fileFamily).toBe("pdf");
+  expect(script!.dataset.fileFamily).toBe("code");
+
+  await userEvent.click(report!);
+  await vi.waitFor(() => expect(state.openEditor).toHaveBeenCalledTimes(2));
+  const document = { cwd: "/work/out/report.PDF", editor: "file-manager", position: {} };
+  expect(inputs()).toEqual([{ ...document, reveal: true }, document]);
+
+  state.openEditor.mockClear();
+  await userEvent.click(script!);
+  await vi.waitFor(() =>
+    expect(inputs()).toEqual([{ cwd: "/work/tools/run.sh", editor: "nvim", position: {} }]),
+  );
+
+  state.openEditor.mockClear();
+  await userEvent.click(webPage!);
+  await vi.waitFor(() =>
+    expect(inputs()).toEqual([
+      { cwd: "/work/out/index.html", editor: "file-manager", position: {} },
+    ]),
+  );
+
+  state.openEditor.mockClear();
+  await userEvent.click(sources!);
+  await vi.waitFor(() =>
+    expect(inputs()).toEqual([{ cwd: "/home/me/src", editor: "file-manager", position: {} }]),
+  );
+
+  state.openEditor.mockClear();
+  expect(state.openFile).not.toHaveBeenCalled();
+  await userEvent.click(script!, { modifiers: ["ControlOrMeta"] });
+  await vi.waitFor(() =>
+    expect(state.openFile).toHaveBeenCalledWith(threadRef, "tools/run.sh", 12),
+  );
   expect(state.openEditor).not.toHaveBeenCalled();
 });
 

@@ -21,7 +21,8 @@ import { shellEnvironment } from "./state/shell";
 import { useAtomCommand } from "./state/use-atom-command";
 import { readEnvironmentScope } from "./state/session";
 
-const LAST_EDITOR_KEY = "t3code:last-editor";
+// Not T3 Code's own key, so an editor picked before Neovim was the default does not stick.
+const LAST_EDITOR_KEY = "miso:last-editor";
 
 export class PreferredEditorEnvironmentRequiredError extends Schema.TaggedError<PreferredEditorEnvironmentRequiredError>()(
   "PreferredEditorEnvironmentRequiredError",
@@ -146,11 +147,17 @@ export function useOpenInPreferredEditor(
     }
     const uri = /^file:\/\//iu.test(targetPath) ? parseFileUrlHref(targetPath) : null;
     const { line, column } = uri ? splitFilePathPosition("", uri.hash) : {};
+    const cwd = uri ? safeDecodeURIComponent(uri.path) : targetPath;
+    const exactPath = uri !== null || options?.exactPath === true;
+    // The server passes Neovim `file:12`, which it takes for the name of a new file.
+    const target =
+      editor === "nvim"
+        ? { cwd: exactPath ? cwd : splitFilePathPosition(cwd).path, position: {} }
+        : { cwd, ...(uri ? { position: { line, column } } : exactPath ? { position: {} } : {}) };
     const result = await openInEditor({
       environmentId,
       input: {
-        cwd: uri ? safeDecodeURIComponent(uri.path) : targetPath,
-        ...(uri ? { position: { line, column } } : options?.exactPath ? { position: {} } : {}),
+        ...target,
         editor,
         ...(projectRoot ? { projectRoot } : {}),
       },
