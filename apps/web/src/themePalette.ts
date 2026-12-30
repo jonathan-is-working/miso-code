@@ -71,6 +71,7 @@ import {
 } from "@t3tools/client-runtime/errors";
 import { appAtomRegistry, subscribeAtomChanges } from "./rpc/atomRegistry";
 import { GRUVBOX_THEME } from "./gruvboxTheme";
+import { KANSO_GRUVBOX_THEME } from "./kansoGruvboxTheme";
 import { applyThemeBackground } from "./themeBackground";
 import { applyThemeCss } from "./themeCss";
 import { themeServerEnvironmentThemesAtom } from "./state/server";
@@ -547,6 +548,7 @@ function applyContextChipVariables(root: HTMLElement, colors: ThemeColors): void
 export const WEB_BUILT_IN_THEMES: ReadonlyArray<ThemeDefinition> = [
   ...BUILT_IN_THEMES,
   GRUVBOX_THEME,
+  KANSO_GRUVBOX_THEME,
 ];
 
 export function getThemeDefinition(theme: ThemePreference): ThemeDefinition | null {
