@@ -49,3 +49,31 @@ it("keeps line breaks and completed lines' DOM while streaming", async () => {
   expect(code()?.textContent).toBe("const a = 1;\nconst b = 2;\nconst c = 3;");
   expect(code()?.querySelector(".line")).toBe(firstLine);
 });
+
+it("marks each line of a diff fence without mistaking a removed comment for a file header", async () => {
+  const code = "--- a/q.sql\n+++ b/q.sql\n@@ -1,2 +1,2 @@\n--- old\n+select 1;\n where <a>";
+  await using screen = await render(
+    <Suspense>
+      <SuspenseShikiCodeBlock
+        // oxlint-disable-next-line shadcn/no-unknown-classes -- the Markdown fence class that names the language
+        className="language-diff"
+        code={code}
+        themeName="pierre-light"
+        isStreaming={false}
+      />
+    </Suspense>,
+    { router: false },
+  );
+  const lines = () => [...screen.container.querySelectorAll<HTMLElement>("[data-diff-line]")];
+  await vi.waitFor(() =>
+    expect(lines().map((line) => line.dataset.diffLine)).toEqual([
+      "meta",
+      "meta",
+      "meta",
+      "removed",
+      "added",
+      "context",
+    ]),
+  );
+  expect(screen.container.querySelector("code")?.textContent).toBe(code);
+});

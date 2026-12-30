@@ -357,6 +357,25 @@ function highlightMarkdownSourceHtml(code: string): string {
   return `<pre class="shiki"><code>${rendered.join("\n")}</code></pre>`;
 }
 
+/** Colors a diff fence by line, which the code themes leave plain. */
+function highlightDiffSourceHtml(code: string): string {
+  const lines = code.replace(/\n$/, "").split("\n");
+  const kindOf = (line: string, index: number) => {
+    // A removed "-- comment" also starts with "--- ", so a file header needs both of its lines.
+    const isFileHeader =
+      (line.startsWith("--- ") && lines[index + 1]?.startsWith("+++ ")) ||
+      (line.startsWith("+++ ") && lines[index - 1]?.startsWith("--- "));
+    if (isFileHeader || /^(?:diff |index |@@)/.test(line)) return "meta";
+    if (line.startsWith("+")) return "added";
+    return line.startsWith("-") ? "removed" : "context";
+  };
+  const rendered = lines.map(
+    (line, index) =>
+      `<span class="line" data-diff-line="${kindOf(line, index)}">${escapeHtml(line)}</span>`,
+  );
+  return `<pre class="shiki"><code>${rendered.join("\n")}</code></pre>`;
+}
+
 interface UncachedShikiCodeBlockProps {
   code: string;
   language: string;
@@ -388,6 +407,9 @@ function UncachedShikiCodeBlock({
   const highlighted = (() => {
     if (isMarkdownSource) {
       return highlightMarkdownSourceHtml(code);
+    }
+    if (language === "diff" || language === "patch") {
+      return highlightDiffSourceHtml(code);
     }
     const result = (() => {
       try {

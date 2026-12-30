@@ -361,6 +361,111 @@ html[data-compact-web-ui]
   content: "@";
 }
 
+/* Headings step down with the text size and never look smaller than the text they introduce. */
+html[data-compact-web-ui] [data-chat-column] .chat-markdown h1 {
+  font-size: 1.6em;
+}
+
+html[data-compact-web-ui] [data-chat-column] .chat-markdown h2 {
+  font-size: 1.35em;
+}
+
+html[data-compact-web-ui] [data-chat-column] .chat-markdown h3 {
+  font-size: 1.2em;
+}
+
+html[data-compact-web-ui] [data-chat-column] .chat-markdown h4 {
+  font-size: 1.1em;
+}
+
+html[data-compact-web-ui] [data-chat-column] .chat-markdown h5 {
+  font-size: 1em;
+}
+
+html[data-compact-web-ui] [data-chat-column] .chat-markdown h6 {
+  font-size: 0.92em;
+}
+
+html[data-compact-web-ui] [data-chat-column] .chat-markdown li > :is(ul, ol) {
+  margin-block: 0.25rem;
+}
+
+html[data-compact-web-ui] [data-chat-column] .chat-markdown kbd {
+  padding: 0.1em 0.4em;
+  border: 1px solid color-mix(in oklab, currentcolor 30%, transparent);
+  border-block-end-width: 2px;
+  border-radius: 5px;
+  background: color-mix(in oklab, currentcolor 6%, transparent);
+  font-family: var(--font-mono);
+  font-size: 0.8em;
+}
+
+html[data-compact-web-ui] [data-chat-column] .chat-markdown [data-diff-line] {
+  display: inline-block;
+  min-width: 100%;
+}
+
+html[data-compact-web-ui] [data-chat-column] .chat-markdown [data-diff-line="added"] {
+  background: color-mix(in oklab, var(--diff-addition) 14%, transparent);
+  color: var(--diff-addition-foreground);
+}
+
+html[data-compact-web-ui] [data-chat-column] .chat-markdown [data-diff-line="removed"] {
+  background: color-mix(in oklab, var(--diff-deletion) 14%, transparent);
+  color: var(--diff-deletion-foreground);
+}
+
+html[data-compact-web-ui] [data-chat-column] .chat-markdown [data-diff-line="meta"] {
+  color: var(--muted-foreground);
+}
+
+html[data-compact-web-ui] [data-chat-column] blockquote {
+  border-inline-start: 2px solid var(--primary);
+  color: var(--muted-foreground);
+}
+
+html[data-compact-web-ui] [data-chat-column] hr {
+  border-color: color-mix(in oklab, var(--border) 70%, transparent);
+}
+
+/* Tables are a closed grid. The lines belong to the table and its cells, not to the scroll
+   container, so a table copied as an image keeps them. */
+html[data-compact-web-ui] [data-chat-column] .chat-markdown table {
+  --table-line: 1px solid color-mix(in oklab, var(--foreground) 22%, transparent);
+  border: var(--table-line);
+  border-collapse: separate;
+  border-spacing: 0;
+  border-radius: 8px;
+}
+
+html[data-compact-web-ui] [data-chat-column] .chat-markdown :is(th, td) {
+  padding: 0.5rem 0.85rem;
+  border: 0;
+}
+
+html[data-compact-web-ui] [data-chat-column] .chat-markdown :is(th, td):not(:first-child) {
+  border-inline-start: var(--table-line);
+}
+
+html[data-compact-web-ui] [data-chat-column] .chat-markdown tbody td {
+  border-block-start: var(--table-line);
+}
+
+html[data-compact-web-ui] [data-chat-column] .chat-markdown th {
+  background: color-mix(in oklab, var(--primary) 8%, var(--card));
+  vertical-align: middle;
+}
+
+html[data-compact-web-ui] [data-chat-column] .chat-markdown th:first-child {
+  border-start-start-radius: 7px;
+}
+
+html[data-compact-web-ui] [data-chat-column] .chat-markdown th:last-child {
+  border-start-end-radius: 7px;
+}
+
+.chat-markdown-shiki .md-src-heading {
+  color: var(--primary);
   font-weight: 600;
 }
 
