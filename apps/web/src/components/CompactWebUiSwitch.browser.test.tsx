@@ -22,6 +22,21 @@ it("syncs compact web UI attributes and TUI font areas", async () => {
       <>
         <CompactWebUiSwitch hidden={false} />
         <TuiFontSettingsControl />
+        <div data-chat-column>
+          <p>Message</p>
+          <p>
+            <code>kitty.conf</code>
+          </p>
+          <pre>
+            <code>block</code>
+          </pre>
+          <div className="chat-markdown" style={{ fontSize: 17 }}>
+            <ol>
+              <li>Item</li>
+            </ol>
+          </div>
+          <div className="font-(family-name:--font-composer)">Draft</div>
+        </div>
       </>,
     );
     expect(document.documentElement.hasAttribute("data-compact-web-ui")).toBe(true);
@@ -56,6 +71,21 @@ it("syncs compact web UI attributes and TUI font areas", async () => {
     await screen.getByRole("button", { name: "TUI font" }).click();
     await screen.getByRole("menuitemcheckbox", { name: "Sidebar" }).click();
     expect(document.documentElement.hasAttribute("data-tui-font-sidebar")).toBe(true);
+
+    const fontOf = (text: string) => getComputedStyle(screen.getByText(text).element()).fontFamily;
+    expect(fontOf("Message")).not.toContain("monospace");
+    await screen.getByRole("menuitemcheckbox", { name: "Chat" }).click();
+    expect(fontOf("Message")).toContain("monospace");
+    expect(fontOf("Draft")).toContain("monospace");
+    expect(fontOf("kitty.conf")).toContain("monospace");
+    expect(fontOf("block")).toContain("monospace");
+    const item = screen.getByText("Item").element();
+    const marker = document.createElement("span");
+    marker.style.whiteSpace = "pre";
+    marker.textContent = "1. ";
+    item.append(marker);
+    const gutter = Number.parseFloat(getComputedStyle(item.parentElement!).paddingInlineStart);
+    expect(gutter).toBeGreaterThanOrEqual(marker.getBoundingClientRect().width - 0.1);
     await userEvent.keyboard("{Escape}");
   } finally {
     setCompactWebUi(false);

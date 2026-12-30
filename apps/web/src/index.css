@@ -207,14 +207,38 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
   );
 }
 
+/* Chinese text in Songti: Apple's own where it is installed, else Noto Serif, which has the same
+   style. At 120% a character is exactly two JetBrains Mono cells wide. */
+@font-face {
+  font-family: "Miso Songti";
+  src:
+    local("Songti SC"), local("STSongti-SC-Regular"), local("Noto Serif CJK SC"),
+    local("NotoSerifCJKsc-Regular"), local("Source Han Serif SC"), local("SimSun");
+  font-weight: 100 500;
+  size-adjust: 120%;
+  unicode-range: U+3000-30FF, U+3400-4DBF, U+4E00-9FFF, U+F900-FAFF, U+FF00-FFEF, U+20000-323AF;
+}
+
+@font-face {
+  font-family: "Miso Songti";
+  src:
+    local("Songti SC Bold"), local("STSongti-SC-Bold"), local("Noto Serif CJK SC Bold"),
+    local("NotoSerifCJKsc-Bold"), local("Source Han Serif SC Bold"), local("SimSun");
+  font-weight: 600 900;
+  size-adjust: 120%;
+  unicode-range: U+3000-30FF, U+3400-4DBF, U+4E00-9FFF, U+F900-FAFF, U+FF00-FFEF, U+20000-323AF;
+}
+
 /* The font tokens are declared outside the inline theme so utilities reference
    the variables and Settings -> Appearance can override them at runtime. The
    default stacks are mirrored in `appearanceFonts.ts`. */
 @theme {
   --font-sans:
-    "Inter Variable", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+    "Inter Variable", "Miso Songti", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui,
+    sans-serif;
   --font-mono:
-    ui-monospace, "SF Mono", "SFMono-Regular", Menlo, Consolas, "Liberation Mono", monospace;
+    "JetBrainsMono Nerd Font", "JetBrains Mono", "Miso Songti", ui-monospace, "SF Mono",
+    "SFMono-Regular", Menlo, Consolas, "Liberation Mono", monospace;
 }
 
 @theme inline {
