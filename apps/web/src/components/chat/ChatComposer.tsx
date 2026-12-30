@@ -1471,6 +1471,12 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
   const [hasWrappedPrompt, observeWrappedPrompt] = useComposerMultilinePrompt();
   const hasMultilinePrompt = prompt.includes("\n") || hasWrappedPrompt;
   // A pending question stays expanded: its card moves into the banner dock,
+  // The pill is narrower than the full composer, so a prompt that wraps in one can fit on a line
+  // in the other. Shrinking back only once the prompt is empty keeps the two from alternating.
+  const [hasOutgrownPill, setHasOutgrownPill] = useState(false);
+  const outgrowsPill =
+    prompt.length > 0 && (hasOutgrownPill || hasMultilinePrompt || prompt.length >= 64);
+  if (outgrowsPill !== hasOutgrownPill) setHasOutgrownPill(outgrowsPill);
   // so collapsing would leave the surface empty and squashed beneath it.
   const isComposerCollapsedMobile =
     isMobileViewport &&
@@ -5075,8 +5081,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
   const isMisoPill =
     compactWebUi &&
     !isMobileViewport &&
-    !hasMultilinePrompt &&
-    prompt.length < 64 &&
+    !outgrowsPill &&
     keys.length === 0 &&
     pendingUserInputs.length === 0 &&
     !providerInputSubmissionError &&

@@ -89,6 +89,7 @@ import {
   type FakeDriver,
 } from "../../test/fakeEnvironment";
 import { openApp } from "../../test/openApp";
+import { setCompactWebUi } from "../hooks/useCompactWebUi";
 import { trackPendingWorkspaceDefault } from "~/lib/draftWorkspaceDefaults";
 import { act, fakeTimers, stubGlobal } from "../../test/render";
 
@@ -702,6 +703,51 @@ it("a message sends in browsers without Promise.withResolvers, such as Safari be
     expect(dispatchedCommands().map((command) => command.type)).toContain("message.dispatch"),
   );
   await expect.element(editor).not.toHaveTextContent("Hi?");
+});
+
+it("the compact composer grows once when a prompt wraps, instead of flickering", async () => {
+  setCompactWebUi(true);
+  const style = document.createElement("style");
+  // Wrapping is measured from the real line height; the other tests here run unstyled.
+  style.textContent = (await import("~/index.css?inline")).default;
+  document.head.append(style);
+  const { innerWidth, innerHeight } = window;
+  await using _compact = {
+    [Symbol.asyncDispose]: async () => {
+      style.remove();
+      setCompactWebUi(false);
+      await page.viewport(innerWidth, innerHeight);
+    },
+  };
+  await page.viewport(660, 700);
+  const thread = threadWithHistory("compact-wrap", 1);
+  using _environment = installFakeEnvironment([thread], { acceptCommands: true });
+  await using _app = await openApp(`/${ENVIRONMENT_ID}/${thread.id}`);
+  const editor = page.getByTestId("composer-editor");
+  await userEvent.click(editor);
+  const surface = editor.element().closest("[data-chat-composer-surface]")!;
+  const isPill = () => surface.getAttribute("data-miso-pill") === "true";
+  await vi.waitFor(() => expect(isPill()).toBe(true));
+  const placeholder = surface.querySelector<HTMLElement>("[data-composer-placeholder]")!;
+  placeholder.textContent = "A placeholder far too long for one line. ".repeat(4);
+  expect(placeholder.getBoundingClientRect().height).toBeLessThan(
+    2 * Number.parseFloat(getComputedStyle(placeholder).lineHeight),
+  );
+
+  let changes = 0;
+  const observer = new MutationObserver((records) => (changes += records.length));
+  observer.observe(surface, { attributeFilter: ["data-miso-pill"] });
+  using _observer = { [Symbol.dispose]: () => observer.disconnect() };
+
+  for (let typed = 0; typed < 60; typed += 1) {
+    await insertText(typed % 6 === 5 ? " " : "W");
+  }
+  expect(changes).toBe(1);
+  expect(isPill()).toBe(false);
+
+  await userEvent.keyboard("{ControlOrMeta>}a{/ControlOrMeta}{Backspace}");
+  await vi.waitFor(() => expect(isPill()).toBe(true));
+  expect(changes).toBe(2);
 });
 
 it("a rejected send leaves the timeline when a new draft was typed meanwhile", async () => {
