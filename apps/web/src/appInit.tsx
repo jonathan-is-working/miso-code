@@ -157,15 +157,16 @@ function readOpenThreadRef(router: AppRouter): ScopedThreadRef | null {
 }
 
 /**
- * Names the open thread and its project in the window title, or the app when none is open.
- * Screen readers read it on Alt+Tab, so it can lead with the thread and what it's doing.
+ * The window is always named after the app. Only the screen reader setting names the open thread
+ * and what it's doing, since screen readers read the title on Alt+Tab.
  */
 function startDocumentTitle(router: AppRouter): void {
   const readOnGuestPage = () => router.state.matches.some((match) => match.routeId === "/guest");
   let openThreadRef = readOpenThreadRef(router);
   let onGuestPage = readOnGuestPage();
   const write = async () => {
-    if (!isClientSettingsHydrated() || getClientSettings().broadcastMode) {
+    const { broadcastMode, screenReaderWindowTitle } = getClientSettings();
+    if (!isClientSettingsHydrated() || broadcastMode || !screenReaderWindowTitle) {
       if (document.title !== APP_DISPLAY_NAME) document.title = APP_DISPLAY_NAME;
       return;
     }
