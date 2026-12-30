@@ -9,6 +9,7 @@ import { create } from "zustand";
 import { persist } from "zustand/middleware";
 
 import { useClosedViewStore } from "./closedViewStore";
+import { isCompactWebUi } from "./hooks/useCompactWebUi";
 import { createTabMergedStorage } from "./lib/storage";
 import type { LinkedThreadTarget } from "@t3tools/client-runtime/linked-thread";
 import { sourceControlClients } from "@t3tools/client-runtime/source-control-clients";
@@ -19,12 +20,6 @@ import {
 } from "./linkedThreadSurface";
 import type { ThreadPanelPresentation } from "./rightPanelLayout";
 import type { ChatFileAttachment } from "./types";
-
-function isCompactWebUiActive(): boolean {
-  return (
-    typeof document !== "undefined" && document.documentElement.hasAttribute("data-compact-web-ui")
-  );
-}
 
 const RIGHT_PANEL_KINDS = [
   "diff",
@@ -533,6 +528,27 @@ const upsertSurface = (
   activeSurfaceId: activate ? surface.id : current.activeSurfaceId,
 });
 
+const withoutExplorerCache = new WeakMap<ThreadRightPanelState, ThreadRightPanelState>();
+
+/**
+ * The compact interface has no file tree beside the chat, so a tree saved before is left out. Each
+ * stored state maps to one result, since `usePanelPresence` compares panel states by identity.
+ */
+function withoutCompactExplorer(state: ThreadRightPanelState): ThreadRightPanelState {
+  if (!isCompactWebUi() || !state.surfaces.some((surface) => surface.kind === "files")) {
+    return state;
+  }
+  const cached = withoutExplorerCache.get(state);
+  if (cached) return cached;
+  const surfaces = state.surfaces.filter((surface) => surface.kind !== "files");
+  const result: ThreadRightPanelState =
+    state.activeSurfaceId === "files" || surfaces.length === 0
+      ? { ...state, surfaces, isOpen: false, activeSurfaceId: surfaces.at(-1)?.id ?? null }
+      : { ...state, surfaces };
+  withoutExplorerCache.set(state, result);
+  return result;
+}
+
 const updateThreadStateMap = (
   byThreadKey: Record<string, ThreadRightPanelState>,
   threadKey: string,
@@ -584,7 +600,12 @@ const updateThread = (
   updater: (current: ThreadRightPanelState) => ThreadRightPanelState,
 ): RightPanelStoreData => {
   const current = state.byThreadKey[threadKey] ?? EMPTY_THREAD_STATE;
-  const byThreadKey = updateThreadStateMap(state.byThreadKey, threadKey, updater);
+  const byThreadKey = updateThreadStateMap(state.byThreadKey, threadKey, (stored) => {
+    const shown = withoutCompactExplorer(stored);
+    const updated = updater(shown);
+    // Opening the tree does nothing in the compact interface.
+    return withoutCompactExplorer(updated) === updated ? updated : shown;
+  });
   const next = byThreadKey[threadKey] ?? EMPTY_THREAD_STATE;
   let threadPanelVisibilityByThreadKey = state.threadPanelVisibilityByThreadKey;
 
@@ -1386,9 +1407,9 @@ export const useRightPanelStore = create<RightPanelStoreState>()(
               return upsertSurface(current, singletonSurface("files"));
             }
             const relativePath = normalizeWorkspaceFilePath(requestedPath);
-            const withoutStandaloneExplorer = isCompactWebUiActive()
-              ? current.surfaces
-              : current.surfaces.filter((surface) => surface.kind !== "files");
+            const withoutStandaloneExplorer = current.surfaces.filter(
+              (surface) => surface.kind !== "files",
+            );
             const surfaceId = `file:${relativePath}` as const;
             const existing = withoutStandaloneExplorer.find(
               (surface): surface is FileSurface =>
@@ -1478,10 +1499,7 @@ export const useRightPanelStore = create<RightPanelStoreState>()(
                 const kept = keepSource ? [source] : [];
                 return existing ? kept : [...kept, target];
               }
-              return !isCompactWebUiActive() &&
-                !existing &&
-                target.kind === "file" &&
-                surface.kind === "files"
+              return !existing && target.kind === "file" && surface.kind === "files"
                 ? []
                 : [surface];
             });
@@ -1491,9 +1509,9 @@ export const useRightPanelStore = create<RightPanelStoreState>()(
       openAttachment: (ref, attachment) =>
         set((state) =>
           userAction(state, scopedThreadKey(ref), (current) => {
-            const withoutStandaloneExplorer = isCompactWebUiActive()
-              ? current.surfaces
-              : current.surfaces.filter((surface) => surface.kind !== "files");
+            const withoutStandaloneExplorer = current.surfaces.filter(
+              (surface) => surface.kind !== "files",
+            );
             return upsertSurface(
               { ...current, surfaces: withoutStandaloneExplorer },
               attachmentSurface(attachment),
@@ -1936,7 +1954,7 @@ export function selectThreadRightPanelState(
   ref: ScopedThreadRef | null | undefined,
 ): ThreadRightPanelState {
   if (!ref) return EMPTY_THREAD_STATE;
-  return byThreadKey[scopedThreadKey(ref)] ?? EMPTY_THREAD_STATE;
+  return withoutCompactExplorer(byThreadKey[scopedThreadKey(ref)] ?? EMPTY_THREAD_STATE);
 }
 
 export function isRightPanelOpen(ref: ScopedThreadRef | null): boolean {

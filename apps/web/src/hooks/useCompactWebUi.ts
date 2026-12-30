@@ -22,12 +22,12 @@ function subscribe(listener: () => void) {
   };
 }
 
-function getSnapshot() {
+export function isCompactWebUi() {
   return typeof window !== "undefined" && !window.desktopBridge && enabled;
 }
 
 export function useCompactWebUi() {
-  return useSyncExternalStore(subscribe, getSnapshot, () => false);
+  return useSyncExternalStore(subscribe, isCompactWebUi, () => false);
 }
 
 export function setCompactWebUi(next: boolean) {

@@ -194,6 +194,7 @@ import {
   useCommandPalettePopupMount,
   useCommandPaletteStore,
 } from "../commandPaletteStore";
+import { isCompactWebUi } from "../hooks/useCompactWebUi";
 import {
   ISSUES_PANEL_REF,
   PULL_REQUESTS_PANEL_REF,
@@ -2178,18 +2179,22 @@ function OpenCommandPaletteDialog(props: {
                 useRightPanelStore.getState().open(previewPanelThreadRef, "preview");
               },
             },
-            {
-              value: "surface:files",
-              kind: "action",
-              title: gt`Files`,
-              searchTerms: ["files", "explorer", "tree"],
-              icon: <FilesIcon className={ITEM_ICON_CLASS} />,
-              run: async () => {
-                const store = useRightPanelStore.getState();
-                store.setMaximized(previewPanelThreadRef, false);
-                store.open(previewPanelThreadRef, "files");
-              },
-            },
+            ...(isCompactWebUi()
+              ? []
+              : [
+                  {
+                    value: "surface:files",
+                    kind: "action" as const,
+                    title: gt`Files`,
+                    searchTerms: ["files", "explorer", "tree"],
+                    icon: <FilesIcon className={ITEM_ICON_CLASS} />,
+                    run: async () => {
+                      const store = useRightPanelStore.getState();
+                      store.setMaximized(previewPanelThreadRef, false);
+                      store.open(previewPanelThreadRef, "files");
+                    },
+                  },
+                ]),
             {
               value: "surface:diff",
               kind: "action",

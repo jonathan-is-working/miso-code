@@ -137,27 +137,26 @@ it("reveals search on demand and keeps filters out of the compact header", async
   await expect.element(search).not.toBeVisible();
 });
 
-it("keeps the files tree surface open when opening and closing a file in compact mode", async () => {
-  setCompactWebUi(true);
+it("never shows the file tree beside the chat, even for a thread saved with it open", () => {
   const ref = scopeThreadRef(EnvironmentId.make("env-compact"), ThreadId.make("thread-compact"));
+  const panel = () => selectThreadRightPanelState(useRightPanelStore.getState().byThreadKey, ref);
+  const store = useRightPanelStore.getState();
   try {
-    await using _screen = await render(<CompactWebUiSwitch hidden={false} />);
-    const store = useRightPanelStore.getState();
     store.open(ref, "files");
-    store.openFile(ref, "src/app.ts");
+    expect(panel().isOpen).toBe(true);
 
-    const opened = selectThreadRightPanelState(useRightPanelStore.getState().byThreadKey, ref);
-    expect(opened.isOpen).toBe(true);
-    expect(opened.activeSurfaceId).toBe("file:src/app.ts");
-    expect(opened.surfaces.map((s) => s.id)).toEqual(["files", "file:src/app.ts"]);
+    setCompactWebUi(true);
+    expect(panel()).toMatchObject({ isOpen: false, activeSurfaceId: null, surfaces: [] });
+    expect(panel()).toBe(panel());
+
+    store.openFile(ref, "src/app.ts");
+    store.open(ref, "files");
+    expect(panel()).toMatchObject({ isOpen: true, activeSurfaceId: "file:src/app.ts" });
 
     store.closeSurface(ref, "file:src/app.ts");
-    const afterClose = selectThreadRightPanelState(useRightPanelStore.getState().byThreadKey, ref);
-    expect(afterClose.isOpen).toBe(true);
-    expect(afterClose.activeSurfaceId).toBe("files");
-    expect(afterClose.surfaces.map((s) => s.id)).toEqual(["files"]);
+    expect(panel()).toMatchObject({ isOpen: false, surfaces: [] });
   } finally {
-    useRightPanelStore.getState().closeAllSurfaces(ref);
+    store.closeAllSurfaces(ref);
     setCompactWebUi(false);
   }
 });

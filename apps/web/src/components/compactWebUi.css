@@ -197,9 +197,7 @@ html[data-compact-web-ui] [data-workspace-titlebar-controls] {
 
 html[data-compact-web-ui]
   :has(
-    > [data-right-panel-tabbar][data-active-surface-kind]:not(
-        [data-active-surface-kind="files"]
-      ):not([data-active-surface-kind="empty"])
+    > [data-right-panel-tabbar][data-active-surface-kind]:not([data-active-surface-kind="empty"])
   ) {
   position: fixed;
   inset: 4rem 6vw 2rem !important;
@@ -217,16 +215,8 @@ html[data-compact-web-ui]
 }
 
 html[data-compact-web-ui]
-  [data-right-panel-tabbar][data-active-surface-kind]:not([data-active-surface-kind="files"]):not(
-    [data-active-surface-kind="empty"]
-  ) {
+  [data-right-panel-tabbar][data-active-surface-kind]:not([data-active-surface-kind="empty"]) {
   padding-inline: 0.75rem;
-}
-
-html[data-compact-web-ui]
-  [data-right-panel-tabbar][data-active-surface-kind="files"]
-  [data-active-tab] {
-  display: none;
 }
 
 html[data-compact-web-ui] :has(> [data-chat-column]) {
@@ -302,12 +292,6 @@ html[data-compact-web-ui] [data-chat-column] [data-file-family] {
 
 [data-file-family="media"] {
   --file-hue: 5;
-html[data-compact-web-ui] [data-chat-column] :not(pre) > code {
-  background: color-mix(in oklab, currentcolor 9%, transparent);
-  color: inherit;
-  border: 1px solid color-mix(in oklab, currentcolor 22%, transparent);
-  border-radius: 4px;
-  padding-inline: 0.3rem;
 }
 
 html[data-compact-web-ui] [data-chat-column] [data-file-family="folder"] {
@@ -318,14 +302,14 @@ html[data-compact-web-ui] [data-chat-column] [data-file-family="other"] {
   --chat-file-ink: color-mix(in oklab, var(--foreground) 72%, transparent);
 }
 
+html[data-compact-web-ui] [data-chat-column] :not(pre) > code {
+  background: color-mix(in oklab, currentcolor 9%, transparent);
+  color: inherit;
+  border: 1px solid color-mix(in oklab, currentcolor 22%, transparent);
+  border-radius: 4px;
+  padding-inline: 0.3rem;
 }
 
-html[data-compact-web-ui] [data-chat-column] th {
-  background: color-mix(in oklab, var(--primary) 8%, var(--card));
-}
-
-.chat-markdown-shiki .md-src-heading {
-  color: var(--primary);
 html[data-compact-web-ui]
   [data-chat-column]
   .chat-markdown
